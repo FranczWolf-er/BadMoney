@@ -789,6 +789,7 @@ async function restoreNow(){
 }
 async function fileBackup(){
   const text=JSON.stringify(localExport(),null,1),name='badmoney-zaloha-'+today()+'.json';
+  if(window.claude&&typeof window.claude.use==='function'){try{const dl=await window.claude.use('downloads');if(dl){try{await dl.save({filename:name,data:text});lsSet(FILE_KEY,String(Date.now()));return 'Uloženo jako '+name+'.';}catch(x){return x&&x.code==='declined'?'Uložení zrušeno.':'Uložení se nepovedlo.';}}}catch(e){}}
   try{const f=new File([text],name,{type:'application/json'});
     if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Záloha BadMoney'});lsSet(FILE_KEY,String(Date.now()));return 'Záloha předána ke sdílení. Vyber třeba Uložit do Souborů, OneDrive nebo e-mail.';}}
   catch(e){if(e&&e.name==='AbortError')return 'Sdílení zrušeno.';}
