@@ -1,0 +1,39 @@
+// Service worker: aplikace běží i offline.
+// Strategie „nejdřív síť“: online se vždy načte aktuální verze, mezipaměť slouží jen bez připojení.
+// Při změně souborů zvyšte číslo verze, aby zařízení zobrazila upozornění na novou verzi.
+const CACHE = 'badmoney-v1';
+const FILES = ['./', 'index.html', 'config.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
+const CDN = [];
+
+self.addEventListener('install', e => {
+  e.waitUntil(caches.open(CACHE)
+    .then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))
+      .then(() => Promise.all(CDN.map(u => fetch(u, { mode: 'no-cors' }).then(r => c.put(u, r)).catch(() => {})))))
+    .then(() => self.skipWaiting()));
+});
+
+self.addEventListener('activate', e => {
+  e.waitUntil(caches.keys()
+    .then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k))))
+    .then(() => self.clients.claim()));
+});
+
+self.addEventListener('fetch', e => {
+  const req = e.request, url = new URL(req.url);
+  if (req.method !== 'GET') return;
+  if (url.origin !== location.origin) {
+    // knihovny z cdnjs (Excel): z mezipaměti, jinak ze sítě a uložit
+    if (url.host !== 'cdnjs.cloudflare.com') return;
+    e.respondWith(caches.match(req.url).then(r => r || fetch(req).then(res => { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req.url, copy)); return res; })));
+    return;
+  }
+  const key = req.mode === 'navigate' ? './' : req.url.split('?')[0];
+  e.respondWith(
+    fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' })
+      .then(res => {
+        if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(key, copy)); }
+        return res;
+      })
+      .catch(() => caches.match(key, { ignoreSearch: true }).then(r => r || caches.match(req, { ignoreSearch: true })))
+  );
+});
