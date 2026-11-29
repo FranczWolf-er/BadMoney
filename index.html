@@ -291,7 +291,7 @@ const KEY='badmoney.v1';
 const KINDS=['var','fix','inc'];
 const KIND_NAME={inc:'Příjmy',var:'Variabilní výdaje',fix:'Fixní výdaje'};
 const KIND_ONE={inc:'Příjem',var:'Výdaj',fix:'Fixní výdaj'};
-const TAGS=()=>[['','—'],['job','Zaměstnání ('+melTitle()+')'],['gig','Meloucha ('+melTitle()+')']];
+const TAGS=()=>[['','—'],['job','Zaměstnání ('+melTitle()+')'],['gig','Melouch ('+melTitle()+')']];
 // Výchozí kategorie podle Excelu BadMoney (dají se upravit v ⚙ → Kategorie a položky).
 const DEFAULT_CATS=[
  ['inc','Zaměstnání',[['Mott MacDonald','job']]],
@@ -586,7 +586,7 @@ function catsSheet(){
       h+='<div class="cehead"><button type="button" class="nm ce-nm" data-act="catedit" data-id="'+esc(c.id)+'" style="flex:1;border:0;background:none;color:var(--ink);font:inherit;font-weight:700;text-align:left;cursor:pointer">'+esc(c.name)+'</button>'
         +'<button type="button" class="mv" data-act="mv" data-t="cats" data-id="'+esc(c.id)+'" data-d="-1" aria-label="Posunout výš"'+(ci===0?' disabled':'')+'>↑</button><button type="button" class="mv" data-act="mv" data-t="cats" data-id="'+esc(c.id)+'" data-d="1" aria-label="Posunout níž"'+(ci===arr.length-1?' disabled':'')+'>↓</button></div>';
       itemsOf(c.id).forEach((i,ii,ar)=>{
-        h+='<div class="ce"><button type="button" class="nm" data-act="itemedit" data-id="'+esc(i.id)+'">'+esc(i.name)+(i.tag?'<span class="tag '+i.tag+'">'+(i.tag==='job'?'zaměstnání':'meloucha')+'</span>':'')+(i.daily?'<span class="tag daily">denní jídlo</span>':'')+'</button>'
+        h+='<div class="ce"><button type="button" class="nm" data-act="itemedit" data-id="'+esc(i.id)+'">'+esc(i.name)+(i.tag?'<span class="tag '+i.tag+'">'+(i.tag==='job'?'zaměstnání':'melouch')+'</span>':'')+(i.daily?'<span class="tag daily">denní jídlo</span>':'')+'</button>'
           +'<button type="button" class="mv" data-act="mv" data-t="items" data-id="'+esc(i.id)+'" data-d="-1" aria-label="Posunout výš"'+(ii===0?' disabled':'')+'>↑</button><button type="button" class="mv" data-act="mv" data-t="items" data-id="'+esc(i.id)+'" data-d="1" aria-label="Posunout níž"'+(ii===ar.length-1?' disabled':'')+'>↓</button></div>';
       });
       h+='<div class="sec"><button type="button" class="btn sm" data-act="itemnew" data-cat="'+esc(c.id)+'">+ Položka</button></div>';
@@ -1223,7 +1223,7 @@ document.addEventListener('click',e=>{
   }
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sheetOpen())closeSheet();});
-const APP_VER='2026.7';
+const APP_VER='2026.8';
 startup();
 
 </script>
