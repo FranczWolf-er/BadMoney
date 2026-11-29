@@ -389,7 +389,7 @@ function debtInfo(d){const paid=sum(debtPays(d.id).map(p=>p.amount)),rest=d.amou
 
 /* ---------- UI stav ---------- */
 const TABS=[['zaznam','Záznam','<path d="M12 5v14M5 12h14"/><rect x="3" y="3" width="18" height="18" rx="4"/>'],['prehled','Přehled','<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5V12l6 6"/>'],['tabulka','Tabulka','<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14.5h18M9 4v16"/>'],['dluhy','Dlužníček','<path d="M4 7h16v12H4zM4 11h16M8 15h3"/><path d="M8 7V5h8v2"/>']];
-let tab='zaznam',ym=curYM(),txFilter='all',pY=new Date().getFullYear(),pM=new Date().getMonth(),pKind='var',openCat=null,tY=new Date().getFullYear(),tKind='var',debtShow='open';
+let tab='zaznam',ym=curYM(),txFilter='all',pY=new Date().getFullYear(),pM=-1,pKind='var',openCat=null,tY=new Date().getFullYear(),tKind='var',debtShow='open';
 function readHash(){const h=(location.hash||'').slice(1);if(TABS.some(t=>t[0]===h))tab=h;}
 readHash();
 window.addEventListener('hashchange',()=>{readHash();render();});
@@ -1188,7 +1188,7 @@ document.addEventListener('click',e=>{
   }
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sheetOpen())closeSheet();});
-const APP_VER='2026.1';
+const APP_VER='2026.2';
 startup();
 
 </script>
