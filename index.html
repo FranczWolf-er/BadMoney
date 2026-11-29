@@ -196,6 +196,11 @@ table.tt tr.cat td:first-child{background:var(--bg)}
 table.tt tr.cat td.n{font-family:var(--f-num)}
 table.tt tr.tot td{font-weight:700;border-bottom:0}
 table.tt td.c{cursor:pointer}
+table.tt td.ed{cursor:pointer}
+table.tt td.ed:hover{color:var(--acc)}
+table.tt .pen{color:var(--mute);font-weight:400;font-size:11px}
+table.tt tr.add td{border-bottom:1px solid var(--line);padding-block:4px}
+table.tt tr.add td.ed{color:var(--acc);font-size:12.5px;font-weight:600}
 table.tt td.c:hover{background:var(--acc-soft)}
 table.tt td.z{color:var(--line)}
 table.tt td.sum{font-weight:600;background:var(--bg)}
@@ -411,7 +416,7 @@ function openSheet(title,body,o){
   $('#sf').onsubmit=e=>{e.preventDefault();let r=null;try{r=o.onSave?o.onSave():null;}catch(ex){r='Uložení selhalo: '+(ex&&ex.message||ex);}
     if(r===false)return;
     if(r){const er=$('#err');er.style.color='';er.textContent=r;}else{closeSheet();if(o.onSave&&!o.silent)toast(o.toast||'Uloženo');if(o.then)o.then();}};
-  if(o.onDelete){const b=$('#del');b.onclick=()=>{if(!b.dataset.arm){b.dataset.arm='1';b.textContent='Opravdu smazat?';return;}o.onDelete();closeSheet();toast('Smazáno');if(o.then)o.then();};}
+  if(o.onDelete){const b=$('#del');b.onclick=()=>{if(!b.dataset.arm){b.dataset.arm='1';b.textContent='Opravdu smazat?';return;}const r=o.onDelete();if(typeof r==='string'){const er=$('#err');er.style.color='';er.textContent=r;delete b.dataset.arm;b.textContent='Smazat';return;}closeSheet();if(r!==false)toast('Smazáno');if(o.then)o.then();};}
   if(o.after)o.after();
   const f=s.querySelector('.pb input:not([type=hidden]):not([type=checkbox]):not([type=file]),.pb select');if(f&&o.focus!==false){try{f.focus({preventScroll:true});}catch(e){}}
 }
@@ -582,7 +587,7 @@ function moveRec(t,id,d){
   list.splice(i,1);list.splice(j,0,r);list.forEach((x,n)=>{if(x.order!==n){x.order=n;touch(x);}});
   IDX=null;persistLocal();schedulePush();catsSheet();
 }
-function catForm(id,kind){
+function catForm(id,kind,back){
   const ex=id?db.cats.find(x=>x.id===id):null;
   openSheet(ex?'Upravit kategorii':'Nová kategorie',
     '<label for="c_name">Název</label><input id="c_name" value="'+esc(ex?ex.name:'')+'">'
@@ -590,26 +595,31 @@ function catForm(id,kind){
     onSave(){const n=val('c_name').trim();if(!n)return 'Zadej název.';
       if(ex){ex.name=n;save('cats',ex);return;}
       const k=val('c_kind');save('cats',{id:uid(),kind:k,name:n,order:catsOf(k).length});},
-    then:catsSheet,
-    onDelete:ex?()=>{itemsOf(ex.id).length?null:remove('cats',ex);}:null,
+    then:back?null:catsSheet,
+    onDelete:ex?()=>{if(itemsOf(ex.id).length)return 'Nejdřív smaž nebo přesuň položky.';remove('cats',ex);}:null,
     after(){if(ex&&itemsOf(ex.id).length){const b=$('#del');if(b){b.disabled=true;b.title='Nejdřív smaž nebo přesuň položky';}}}
   });
 }
-function itemForm(id,catId){
+function itemForm(id,catId,back){
   const ex=id?db.items.find(x=>x.id===id):null,c0=ex?ex.catId:catId;
-  const n=ex?live('tx').filter(t=>t.itemId===ex.id).length:0;
+  const n=ex?live('tx').filter(t=>t.itemId===ex.id).length:0,kd=ex?kindOfItem(ex.id):null;
   openSheet(ex?'Upravit položku':'Nová položka',
     '<label for="i_name">Název</label><input id="i_name" value="'+esc(ex?ex.name:'')+'">'
     +'<label for="i_cat">Kategorie</label><select id="i_cat">'+KINDS.map(k=>'<optgroup label="'+KIND_NAME[k]+'">'+catsOf(k).map(c=>'<option value="'+esc(c.id)+'"'+(c.id===c0?' selected':'')+'>'+esc(c.name)+'</option>').join('')+'</optgroup>').join('')+'</select>'
     +'<label for="i_tag">'+esc(melTitle())+'</label><select id="i_tag">'+TAGS().map(t=>'<option value="'+t[0]+'"'+(((ex&&ex.tag)||'')===t[0]?' selected':'')+'>'+t[1]+'</option>').join('')+'</select>'
     +'<label class="chk"><input id="i_daily" type="checkbox"'+(ex&&ex.daily?' checked':'')+'> Jídlo: počítat do denního průměru v Záznamu</label>'
-    +'<p class="hint">'+esc(melTitle())+' = melouchy ÷ (zaměstnání + melouchy), jen u příjmů.'+(n?' Položka má '+n+' záznamů.':'')+'</p>',{
+    +'<p class="hint">'+esc(melTitle())+' = melouchy ÷ (zaměstnání + melouchy), jen u příjmů.</p>'
+    +(n?'<h2>Smazání položky</h2><p class="sub">Položka má '+n+' záznamů ('+money(sum(live('tx').filter(t=>t.itemId===ex.id).map(t=>t.amount)))+'). Před smazáním je převeď do jiné položky:</p><select id="i_move">'+itemOptions(kd,'',true).replace('<option value="'+esc(ex.id)+'">'+esc(ex.name)+'</option>','')+'</select>':''),{
     onSave(){const nm=val('i_name').trim();if(!nm)return 'Zadej název.';
       const rec=ex||{id:uid(),order:itemsOf(val('i_cat')).length};
       if(ex&&ex.catId!==val('i_cat'))rec.order=itemsOf(val('i_cat')).length;
       Object.assign(rec,{name:nm,catId:val('i_cat'),tag:val('i_tag'),daily:$('#i_daily').checked});save('items',rec);},
-    then:catsSheet,
-    onDelete:ex?()=>remove('items',ex):null
+    then:back?null:catsSheet,
+    onDelete:ex?()=>{
+      if(n){const to=val('i_move');if(!to||to===ex.id)return 'Vyber položku, do které se mají záznamy převést.';
+        const t0=Date.now();live('tx').filter(t=>t.itemId===ex.id).forEach(t=>{t.itemId=to;t.updatedAt=t0;});live('rec').filter(r=>r.itemId===ex.id).forEach(r=>{r.itemId=to;r.updatedAt=t0;});
+        remove('items',ex);toast('Převedeno '+n+' záznamů do: '+itemLabel(to));return false;}
+      remove('items',ex);}:null
   });
 }
 
@@ -933,14 +943,15 @@ function viewTabulka(){
   }
   let body='';
   catsOf(tKind).forEach(c=>{
-    const its=db.items.filter(i=>i.catId===c.id&&(!i.deleted||x.items.has(i.id))).sort((a,b)=>(a.order||0)-(b.order||0));if(!its.length)return;
+    const its=db.items.filter(i=>i.catId===c.id&&(!i.deleted||x.items.has(i.id))).sort((a,b)=>(a.order||0)-(b.order||0));
     const ca=x.cats.get(c.id)||Array(12).fill(0);
-    body+='<tr class="cat"><td>'+esc(c.name)+'</td>'+ca.map(v=>'<td class="n">'+(Math.abs(v)>0.004?nf(Math.round(v)):'')+'</td>').join('')+'<td class="n">'+nf(Math.round(sum(ca)))+'</td><td class="n">'+nf(Math.round(avgNZ(ca)))+'</td></tr>';
-    its.forEach(i=>{const a=x.items.get(i.id)||Array(12).fill(0);body+='<tr><td title="'+esc(i.name)+'">'+esc(i.name)+'</td>'+a.map((v,m)=>cell(v,'data-cell="'+esc(i.id)+'|'+m+'"')).join('')+'<td class="sum">'+nf(Math.round(sum(a)))+'</td><td>'+nf(Math.round(avgNZ(a)))+'</td></tr>';});
+    body+='<tr class="cat"><td class="ed" data-act="tcat" data-id="'+esc(c.id)+'" title="Přejmenovat skupinu">'+esc(c.name)+' <span class="pen">✎</span></td>'+ca.map(v=>'<td class="n">'+(Math.abs(v)>0.004?nf(Math.round(v)):'')+'</td>').join('')+'<td class="n">'+nf(Math.round(sum(ca)))+'</td><td class="n">'+nf(Math.round(avgNZ(ca)))+'</td></tr>';
+    its.forEach(i=>{const a=x.items.get(i.id)||Array(12).fill(0);body+='<tr><td class="ed" data-act="titem" data-id="'+esc(i.id)+'" title="Upravit nebo odebrat položku">'+esc(i.name)+'</td>'+a.map((v,m)=>cell(v,'data-cell="'+esc(i.id)+'|'+m+'"')).join('')+'<td class="sum">'+nf(Math.round(sum(a)))+'</td><td>'+nf(Math.round(avgNZ(a)))+'</td></tr>';});
+    body+='<tr class="add"><td class="ed" data-act="titemnew" data-cat="'+esc(c.id)+'">+ položka</td><td colspan="14"></td></tr>';
   });
   const tot=x[tKind];
   body+='<tr class="tot"><td>'+esc(KIND_NAME[tKind])+' celkem</td>'+tot.map(v=>'<td>'+nf(Math.round(v))+'</td>').join('')+'<td class="sum">'+nf(Math.round(sum(tot)))+'</td><td>'+nf(Math.round(avgNZ(tot)))+'</td></tr>';
-  h+='<div class="tt-wrap"><table class="tt">'+head+'<tbody>'+body+'</tbody></table></div><p class="hint">Klepni na buňku: uvidíš jednotlivé platby a můžeš přidat další. ø/měs. počítá jen měsíce s nenulovou částkou (jako v Excelu).</p>';
+  h+='<div class="tt-wrap"><table class="tt">'+head+'<tbody>'+body+'</tbody></table></div><div class="actions" style="margin-top:10px"><button type="button" class="btn sm" data-act="tcatnew" data-kind="'+tKind+'">+ Nová skupina</button></div><p class="hint">Klepni na název skupiny nebo položky: přejmenuješ ji, přidáš nebo odebereš. Klepni na buňku: uvidíš jednotlivé platby a můžeš přidat další. ø/měs. počítá jen měsíce s nenulovou částkou (jako v Excelu).</p>';
   return h;
 }
 function cellSheet(itemId,Y,M){
@@ -1174,6 +1185,10 @@ document.addEventListener('click',e=>{
     case 'recnew':return recForm();
     case 'cats':return catsSheet();
     case 'catedit':return catForm(d.id);
+    case 'tcat':return catForm(d.id,null,true);
+    case 'tcatnew':return catForm(null,d.kind,true);
+    case 'titem':return itemForm(d.id,null,true);
+    case 'titemnew':return itemForm(null,d.cat,true);
     case 'catnew':return catForm(null,d.kind);
     case 'itemedit':return itemForm(d.id);
     case 'itemnew':return itemForm(null,d.cat);
@@ -1193,7 +1208,7 @@ document.addEventListener('click',e=>{
   }
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sheetOpen())closeSheet();});
-const APP_VER='2026.3';
+const APP_VER='2026.4';
 startup();
 
 </script>
