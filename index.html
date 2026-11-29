@@ -261,9 +261,9 @@ const ymLabel=ym=>{const a=ym.split('-').map(Number);return MONF[a[1]-1]+' '+a[0
 const num=s=>{const t=String(s==null?'':s).replace(/\s/g,'').replace(',','.');if(t==='')return null;const n=Number(t);return isNaN(n)?NaN:n;};
 const sum=a=>a.reduce((s,x)=>s+(x||0),0);
 const avgNZ=a=>{const b=a.filter(x=>Math.abs(x)>0.004);return b.length?sum(b)/b.length:0;};
-// Průměr na měsíc jako v Excelu (prázdné měsíce měly 0,1): součet ÷ počet měsíců roku do dneška, ne jen měsíců s platbou.
-function monthsElapsed(Y,a){const n=new Date(),cy=n.getFullYear();let m=+Y<cy?12:(+Y===cy?n.getMonth()+1:0);if(a)for(let i=11;i>=m;i--)if(Math.abs(a[i])>0.004){m=i+1;break;}return m;}
-const avgM=(Y,a)=>{const n=monthsElapsed(Y,a);return n>0?sum(a)/n:0;};
+// Průměr na měsíc: součet ukončených měsíců ÷ jejich počet (rozběhnutý měsíc se nepočítá). Výdaj, který přijde až v půlce roku, se rozpočítá na všechny ukončené měsíce.
+function monthsElapsed(Y){const n=new Date(),cy=n.getFullYear();return +Y<cy?12:(+Y===cy?n.getMonth():0);}
+const avgM=(Y,a)=>{const n=monthsElapsed(Y);if(n>0)return sum(a.slice(0,n))/n;return +Y===new Date().getFullYear()?a[0]||0:0;};
 
 /* Částka jako výraz: "1500+1000+80", "24,4*(26,43+41,16)" — jako v buňkách Excelu. */
 function calc(s){
@@ -954,7 +954,7 @@ function viewTabulka(){
   });
   const tot=x[tKind];
   body+='<tr class="tot"><td>'+esc(KIND_NAME[tKind])+' celkem</td>'+tot.map(v=>'<td>'+nf(Math.round(v))+'</td>').join('')+'<td class="sum">'+nf(Math.round(sum(tot)))+'</td><td>'+nf(Math.round(avgM(Y,tot)))+'</td></tr>';
-  h+='<div class="tt-wrap"><table class="tt">'+head+'<tbody>'+body+'</tbody></table></div><div class="actions" style="margin-top:10px"><button type="button" class="btn sm" data-act="tcatnew" data-kind="'+tKind+'">+ Nová skupina</button></div><p class="hint">Klepni na název skupiny nebo položky: přejmenuješ ji, přidáš nebo odebereš. Klepni na buňku: uvidíš jednotlivé platby a můžeš přidat další. ø/měs. = součet ÷ počet měsíců roku do dneška'+(monthsElapsed(Y)?' ('+monthsElapsed(Y)+')':'')+', takže výdaj, který přijde až v půlce roku, se rozpočítá na všechny uplynulé měsíce (jako v Excelu s 0,1).</p>';
+  h+='<div class="tt-wrap"><table class="tt">'+head+'<tbody>'+body+'</tbody></table></div><div class="actions" style="margin-top:10px"><button type="button" class="btn sm" data-act="tcatnew" data-kind="'+tKind+'">+ Nová skupina</button></div><p class="hint">Klepni na název skupiny nebo položky: přejmenuješ ji, přidáš nebo odebereš. Klepni na buňku: uvidíš jednotlivé platby a můžeš přidat další. ø/měs. = součet ukončených měsíců ÷ jejich počet'+(monthsElapsed(Y)?' ('+monthsElapsed(Y)+')':'')+'. Rozběhnutý měsíc se nepočítá a výdaj, který přijde až v půlce roku, se rozpočítá na všechny ukončené měsíce.</p>';
   return h;
 }
 function cellSheet(itemId,Y,M){
@@ -1211,7 +1211,7 @@ document.addEventListener('click',e=>{
   }
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sheetOpen())closeSheet();});
-const APP_VER='2026.5';
+const APP_VER='2026.6';
 startup();
 
 </script>
