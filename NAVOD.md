@@ -33,7 +33,7 @@ Google Drive se nastavuje stejně jako v BadCars (NAVOD.md tam, krok 2b), jen s 
 - **Přehled**: měsíc nebo celý rok. Příjmy, výdaje, dostupné prostředky, % utraceno (┌( ಠ_ಠ)┘ při minusu), PAŠÁK nad 1,5 mil. ročně, Melouchoměr a koláče podle kategorií (klepnutím na kategorii uvidíš položky).
 - **Tabulka**: roční přehled položka × měsíc jako v Excelu, s ø/měsíc (jen nenulové měsíce). Klepnutím na buňku uvidíš jednotlivé platby.
 - **Dlužníček**: dluhy oběma směry (půjčil jsem / dlužím) se splátkami. Nepočítají se do příjmů ani výdajů.
-- ⚙ → **Kategorie a položky**: přejmenování, nové položky, pořadí, značky *zaměstnání* / *meloucha* pro Melouchoměr a *denní jídlo* pro kartu Jídlo.
+- ⚙ → **Kategorie a položky**: přejmenování, nové položky, pořadí, značky *zaměstnání* / *melouch* pro Melouchoměr a *denní jídlo* pro kartu Jídlo.
 
 ## Jak funguje záloha
 - Hlavní jsou data v zařízení. Záloha po každé změně doplní soubor na OneDrive, nikdy ho nepřepíše starším stavem (záznam se pozná podle id, novější úprava vyhrává).
