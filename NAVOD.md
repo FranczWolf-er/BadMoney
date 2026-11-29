@@ -31,9 +31,10 @@ Google Drive se nastavuje stejně jako v BadCars (NAVOD.md tam, krok 2b), jen s 
 ## Ovládání
 - **Záznam**: tlačítka − Výdaj / − Fixní / + Příjem. Částku jde zadat i jako výraz (`1500+80`, `24,4*(26,43+41,16)`), tlačítko **+** přičte další částku. Pravidelné platby daného měsíce čekají nahoře: ✓ zapíše, ✕ tento měsíc přeskočí, klepnutím na název upravíš částku před zapsáním. Karta **Jídlo** nahrazuje denní log z Excelu: součet za měsíc a průměr na den.
 - **Přehled**: měsíc nebo celý rok. Příjmy, výdaje, dostupné prostředky, % utraceno (┌( ಠ_ಠ)┘ při minusu), PAŠÁK nad 1,5 mil. ročně, Melouchoměr a koláče podle kategorií (klepnutím na kategorii uvidíš položky).
-- **Tabulka**: roční přehled položka × měsíc jako v Excelu, s ø/měsíc (jen nenulové měsíce). Klepnutím na buňku uvidíš jednotlivé platby.
+- **Tabulka**: roční přehled položka × měsíc jako v Excelu, s ø/měsíc (jen ukončené měsíce). Klepnutím na buňku uvidíš jednotlivé platby.
 - **Dlužníček**: dluhy oběma směry (půjčil jsem / dlužím) se splátkami. Nepočítají se do příjmů ani výdajů.
 - ⚙ → **Kategorie a položky**: přejmenování, nové položky, pořadí, značky *zaměstnání* / *melouch* pro Melouchoměr a *denní jídlo* pro kartu Jídlo.
+- ⚙ → **Přechod do roku …** (od listopadu i jako karta v Přehledu): souhrn roku, úprava pravidelných plateb na příští rok (nová částka platí od ledna, ukončení k prosinci) a záloha do Excelu. Skupiny, položky a dluhy přecházejí samy.
 
 ## Jak funguje záloha
 - Hlavní jsou data v zařízení. Záloha po každé změně doplní soubor na OneDrive, nikdy ho nepřepíše starším stavem (záznam se pozná podle id, novější úprava vyhrává).
