@@ -38,7 +38,7 @@ Google Drive se nastavuje stejně jako v BadCars (NAVOD.md tam, krok 2b), jen s 
 
 ## Ovládání
 - **Záznam**: tlačítka − Výdaj / − Fixní / + Příjem. Částku jde zadat i jako výraz (`1500+80`, `24,4*(26,43+41,16)`), tlačítko **+** přičte další částku. Pravidelné platby daného měsíce čekají nahoře: ✓ zapíše, ✕ tento měsíc přeskočí, klepnutím na název upravíš částku před zapsáním. Karta **Jídlo** nahrazuje denní log z Excelu: součet za měsíc a průměr na den.
-- **Přehled**: měsíc nebo celý rok. Příjmy, výdaje, dostupné prostředky, % utraceno (┌( ಠ_ಠ)┘ při minusu), PAŠÁK nad 1,5 mil. ročně, Melouchoměr a koláče podle kategorií (klepnutím na kategorii uvidíš položky).
+- **Přehled**: měsíc nebo celý rok. Příjmy, výdaje, dostupné prostředky, % utraceno (nad 100 % červeně), PAŠÁK nad 1,5 mil. ročně, Melouchoměr a koláče podle kategorií (klepnutím na kategorii uvidíš položky).
 - **Tabulka**: roční přehled položka × měsíc jako v Excelu, s ø/měsíc (jen ukončené měsíce). Klepnutím na buňku uvidíš jednotlivé platby.
 - **Dlužníček**: dluhy oběma směry (půjčil jsem / dlužím) se splátkami. Nepočítají se do příjmů ani výdajů.
 - ⚙ → **Kategorie a položky**: přejmenování, nové položky, pořadí, značky *zaměstnání* / *melouch* pro Melouchoměr a *denní jídlo* pro kartu Jídlo.

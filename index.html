@@ -394,7 +394,7 @@ function periodTot(Y,M){
   return r;
 }
 function melouchName(s){if(s==null)return '–';const n=melBands();for(let i=0;i<4;i++)if(s<MEL_LIM[i])return n[i];return n[3];}
-function spentText(t){return t.avail<0?'┌( ಠ_ಠ)┘':(t.inc>0?pct(t.exp/t.inc):'–');}
+function spentText(t){return t.inc>0?pct(t.exp/t.inc):'–';}
 const yearsWithData=()=>{const s=new Set(live('tx').map(t=>+t.date.slice(0,4)));s.add(new Date().getFullYear());return Array.from(s).sort();};
 
 /* Pravidelné platby: v daném měsíci čekají ty aktivní, které ještě nemají záznam a nebyly přeskočeny. */
@@ -913,7 +913,7 @@ function viewZaznam(){
   let h='<div class="mnav"><button type="button" class="iconbtn" data-act="ym" data-d="-1" aria-label="Předchozí měsíc">‹</button><h1>'+esc(ymLabel(ym))+'</h1><button type="button" class="iconbtn" data-act="ym" data-d="1" aria-label="Další měsíc">›</button></div>';
   if(ym!==c)h+='<p style="text-align:center;margin:4px 0 0"><button type="button" class="btn sm" data-act="ymnow">Zpět na '+esc(ymLabel(c).toLowerCase())+'</button></p>';
   h+='<div class="quick"><button type="button" class="btn primary" data-act="new" data-k="var">− Výdaj</button><button type="button" class="btn" data-act="new" data-k="fix">− Fixní</button><button type="button" class="btn" data-act="new" data-k="inc">+ Příjem</button></div>';
-  h+='<div class="grid k3" style="margin-top:10px"><div class="card"><div class="k">Příjmy</div><div class="v">'+money(t.inc)+'</div></div><div class="card"><div class="k">Výdaje</div><div class="v">'+money(t.exp)+'</div><div class="sub">fixní '+money(t.fix)+'</div></div><div class="card"><div class="k">Zbývá</div><div class="v '+(t.avail<0?'badc':'good')+'">'+money(t.avail)+'</div><div class="sub">utraceno '+esc(spentText(t))+'</div></div></div>';
+  h+='<div class="grid k3" style="margin-top:10px"><div class="card"><div class="k">Příjmy</div><div class="v">'+money(t.inc)+'</div></div><div class="card"><div class="k">Výdaje</div><div class="v">'+money(t.exp)+'</div><div class="sub">fixní '+money(t.fix)+'</div></div><div class="card"><div class="k">Zbývá</div><div class="v '+(t.avail<0?'badc':'good')+'">'+money(t.avail)+'</div><div class="sub">utraceno <span'+(t.avail<0?' class="badc"':'')+'>'+esc(spentText(t))+'</span></div></div></div>';
   const P=pendingRec(ym);
   if(P.length)h+='<h2>Pravidelné platby <small>čeká '+P.length+'</small></h2><div class="card">'+P.map(r=>'<div class="pend"><button type="button" class="pn" data-act="recedit" data-id="'+esc(r.id)+'"><b>'+esc(r.note||itemLabel(r.itemId))+'</b><span>'+esc(itemLabel(r.itemId))+' · '+(r.day||1)+'. · '+esc(KIND_ONE[kindOfItem(r.itemId)]||'')+'</span></button><span class="amt'+(kindOfItem(r.itemId)==='inc'?' inc':'')+'">'+money(r.amount)+'</span><button type="button" class="btn sm primary" data-act="recok" data-id="'+esc(r.id)+'" aria-label="Zapsat">✓</button><button type="button" class="btn sm" data-act="recskip" data-id="'+esc(r.id)+'" aria-label="Tento měsíc přeskočit">✕</button></div>').join('')
     +(P.length>1?'<div class="actions" style="margin-top:8px"><button type="button" class="btn sm" data-act="recall">Zapsat všechny ('+money(sum(P.map(r=>kindOfItem(r.itemId)==='inc'?r.amount:-r.amount)))+')</button></div>':'')+'</div>';
@@ -984,7 +984,7 @@ function viewTabulka(){
   if(tKind==='sum'){
     const rows=[['Příjmy',x.inc],['Variabilní výdaje',x.var],['Fixní výdaje',x.fix],['Výdaje celkem',x.exp],['Dostupné prostředky',x.avail]];
     h+='<div class="tt-wrap"><table class="tt">'+head+'<tbody>'+rows.map((r,i)=>'<tr'+(i===4?' class="tot"':'')+'><td>'+r[0]+'</td>'+r[1].map(v=>cell(v)).join('')+'<td class="sum">'+nf(Math.round(sum(r[1])))+'</td><td>'+nf(Math.round(avgM(Y,r[1])))+'</td></tr>').join('')
-      +'<tr><td>Utraceno z příjmu</td>'+x.inc.map((v,m)=>'<td>'+(x.avail[m]<0?'┌( ಠ_ಠ)┘':(v>0?nf(x.exp[m]/v*100,0)+' %':'·'))+'</td>').join('')+'<td class="sum">'+(sum(x.inc)>0?nf(sum(x.exp)/sum(x.inc)*100,0)+' %':'–')+'</td><td></td></tr>'
+      +'<tr><td>Utraceno z příjmu</td>'+x.inc.map((v,m)=>'<td'+(x.avail[m]<0?' class="badc"':'')+'>'+(v>0?nf(x.exp[m]/v*100,0)+' %':(x.exp[m]>0?'–':'·'))+'</td>').join('')+'<td class="sum">'+(sum(x.inc)>0?nf(sum(x.exp)/sum(x.inc)*100,0)+' %':'–')+'</td><td></td></tr>'
       +'<tr><td>'+esc(melTitle())+'</td>'+x.gig.map((g,m)=>{const d=g+x.job[m];return '<td>'+(d>0?nf(g/d*100,0)+' %':'·')+'</td>';}).join('')+'<td class="sum">'+(sum(x.gig)+sum(x.job)>0?nf(sum(x.gig)/(sum(x.gig)+sum(x.job))*100,0)+' %':'–')+'</td><td></td></tr>'
       +'</tbody></table></div><p class="hint">Míra úspor za rok: '+(sum(x.inc)>0?pct(sum(x.avail)/sum(x.inc)):'–')+'. '+esc(melTitle())+' za rok: '+esc(melouchName(periodTot(Y,-1).score))+'.</p>';
     return h;
@@ -1297,7 +1297,7 @@ document.addEventListener('click',e=>{
   }
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sheetOpen())closeSheet();});
-const APP_VER='2026.10';
+const APP_VER='2026.11';
 startup();
 
 </script>
