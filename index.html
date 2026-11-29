@@ -146,9 +146,6 @@ label{display:block;font-size:13px;color:var(--mute);margin:10px 0 4px}
 #sheet.kbd .panel{top:0;bottom:auto;max-height:100%;border-radius:0 0 18px 18px;padding-top:env(safe-area-inset-top)}
 #sheet.kbd .pb{overflow:auto}
 
-.yr{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
-.yr .yn{margin-bottom:4px}
-.card.ny{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 
 .odcfg{margin-top:10px;border:1px solid var(--line);border-radius:12px;padding:8px 12px}
 .odcfg summary{cursor:pointer;font-weight:600;padding:4px 0}
@@ -979,7 +976,6 @@ function viewPrehled(){
     +'<div class="card"><div class="k">Výdaje</div><div class="v">'+money(t.exp)+'</div><div class="sub">variabilní '+money(t.var)+' · fixní '+money(t.fix)+'</div></div>'
     +'<div class="card"><div class="k">Dostupné prostředky</div><div class="v '+(t.avail<0?'badc':'good')+'">'+money(t.avail)+'</div>'+(M<0?'<div class="sub">míra úspor '+(t.inc>0?pct(t.avail/t.inc):'–')+'</div>':'')+'</div>'
     +'<div class="card"><div class="k">Utraceno z příjmu</div><div class="v'+(t.avail<0?' badc':'')+'">'+esc(spentText(t))+'</div>'+(M<0?'<div class="sub">ø výdaje měsíčně '+money(avgM(Y,x.exp))+'</div>':'')+'</div></div>';
-  {const cy=closeYear(),m=new Date().getMonth();if(Y===cy&&(m>=10||m<=1)&&!yearClosed(cy))h+='<div class="card ny" style="margin-top:10px"><div><b>Rok '+cy+' se blíží ke konci</b><div class="sub">Projdi pravidelné platby na rok '+(cy+1)+' a ulož si zálohu.</div></div><button type="button" class="btn primary sm" data-act="newyear" data-y="'+cy+'">Přechod do '+(cy+1)+'</button></div>';}
   // Melouchoměr
   h+='<h2>'+esc(melTitle())+'</h2><div class="card gauge">'+gaugeSvg(t.score)+'<div class="gname'+(t.score!=null&&t.score>=0.8?' hot':'')+'">'+esc(melouchName(t.score))+'</div><div class="sub">'+(t.score==null?'Zatím žádné příjmy ze zaměstnání ani melouchů.':'melouchy '+money(t.gig)+' z '+money(t.job+t.gig)+' · '+pct(t.score))+'</div></div>';
   // podle kategorií
@@ -1050,48 +1046,10 @@ function viewDluhy(){
 }
 
 /* ---------- nastavení, import, export ---------- */
-/* Přechod do nového roku: skupiny a položky jsou společné pro všechny roky a dluhy pokračují samy.
-   Průvodce ukáže souhrn roku, nechá upravit pravidelné platby na příští rok (nová částka platí od ledna, historie zůstane) a uloží zálohu. */
-function closeYear(){const n=new Date();return n.getMonth()<=1?n.getFullYear()-1:n.getFullYear();}
-const yearClosed=Y=>((db.settings||{}).closedYears||[]).includes(Y);
-function yearRecs(Y){const ny=(Y+1)+'-01';return live('rec').filter(r=>r.active!==false&&(!r.end||r.end>=ny)&&itemOf(r.itemId)).sort((a,b)=>(a.day||1)-(b.day||1));}
-function yearSheet(Y){
-  const N=Y+1,t=periodTot(Y,-1),R=yearRecs(Y),D=live('debts').filter(d=>!debtInfo(d).done);
-  const rows=R.map((r,i)=>'<div class="yr"><div class="yn"><b>'+esc(itemLabel(r.itemId))+'</b>'+(r.note?'<span class="sub"> · '+esc(r.note)+'</span>':'')+'<div class="sub">'+(r.day||1)+'. den v měsíci</div></div>'
-    +'<div class="two"><div><label for="y_a'+i+'">Částka od ledna '+N+'</label><input id="y_a'+i+'" inputmode="decimal" value="'+esc(r.amount)+'"></div>'
-    +'<div><label for="y_k'+i+'">V roce '+N+'</label><select id="y_k'+i+'"><option value="keep">pokračovat</option><option value="stop">ukončit v prosinci '+Y+'</option></select></div></div></div>').join('');
-  openSheet('Přechod do roku '+N,
-    (yearClosed(Y)?'<p class="hint">Rok '+Y+' už jsi jednou uzavřel. Můžeš to projít znovu, nic se nezdvojí.</p>':'')
-    +'<h2>Rok '+Y+' v číslech</h2><div class="kv"><span>Příjmy</span><b>'+money(t.inc)+'</b></div><div class="kv"><span>Výdaje</span><b>'+money(t.exp)+'</b></div><div class="kv"><span>Zůstalo</span><b class="'+(t.avail<0?'badc':'good')+'">'+money(t.avail)+'</b></div>'
-    +(t.score!=null?'<div class="kv"><span>'+esc(melTitle())+'</span><b>'+pct(t.score)+' · '+esc(melouchName(t.score))+'</b></div>':'')
-    +'<h2>Pravidelné platby v roce '+N+'</h2>'
-    +(R.length?'<p class="hint">Změněná částka platí od ledna '+N+'. Platby za rok '+Y+' zůstanou se starou částkou.</p>'+rows:'<p class="hint">Nemáš žádné pravidelné platby, které by pokračovaly do roku '+N+'.</p>')
-    +'<h2>Co přejde samo</h2><p class="hint">Skupiny a položky jsou stejné pro všechny roky, v Tabulce roku '+N+' je můžeš kdykoli upravit. '
-    +(D.length?'Otevřené dluhy ('+D.length+', zbývá '+money(sum(D.map(d=>debtInfo(d).rest)))+') pokračují v Dlužníčku.':'Otevřené dluhy nemáš.')+'</p>'
-    +'<label class="chk"><input id="y_exp" type="checkbox" checked> Uložit zálohu do Excelu</label>',{
-    focus:false,saveLabel:'Přejít na rok '+N,toast:'Vítej v roce '+N,
-    onSave(){
-      const ny=N+'-01',ly=Y+'-12',ch=[];
-      for(let i=0;i<R.length;i++){const a=calc(val('y_a'+i));if(val('y_k'+i)==='keep'&&!(a>0))return 'Zadej částku u platby „'+itemLabel(R[i].itemId)+'“.';ch.push({r:R[i],a:a,k:val('y_k'+i)});}
-      ch.forEach(o=>{const r=o.r;
-        if(o.k==='stop'){if(r.start&&r.start>ly)remove('rec',r);else{r.end=ly;save('rec',r);}return;}
-        if(Math.abs(o.a-r.amount)<0.005)return;
-        if(r.start&&r.start>=ny){r.amount=o.a;save('rec',r);return;}
-        save('rec',{id:uid(),itemId:r.itemId,amount:o.a,day:r.day,note:r.note||'',active:true,start:ny,end:r.end||'',skip:(r.skip||[]).filter(m=>m>=ny)});
-        r.end=ly;save('rec',r);
-      });
-      const cy=((db.settings||{}).closedYears||[]).filter(y=>y!==Y).concat([Y]);
-      save('settings',Object.assign({},db.settings,{closedYears:cy}));
-      if($('#y_exp').checked)exportXlsx(null);
-      pY=N;tY=N;pM=-1;
-    }
-  });
-}
-
 function settingsSheet(){
   const s=S();
   openSheet('Nastavení',
-    '<div class="actions"><button type="button" class="btn" data-act="cats">Kategorie a položky</button><button type="button" class="btn" data-act="recs">Pravidelné platby ('+live('rec').length+')</button><button type="button" class="btn" data-act="newyear">Přechod do roku '+(closeYear()+1)+'</button></div>'
+    '<div class="actions"><button type="button" class="btn" data-act="cats">Kategorie a položky</button><button type="button" class="btn" data-act="recs">Pravidelné platby ('+live('rec').length+')</button></div>'
     +'<label for="s_pasak">Hláška PAŠÁK při ročních příjmech nad (Kč)</label><input id="s_pasak" inputmode="numeric" value="'+esc(s.pasak)+'">'
     +'<h2>Melouchoměr</h2><label for="s_mname">Název grafu</label><input id="s_mname" value="'+esc(melTitle())+'">'
     +'<div class="two">'+['do 20 %','20–50 %','50–80 %','nad 80 %'].map((l,i)=>'<div><label for="s_mb'+i+'">Hodnocení '+l+'</label><input id="s_mb'+i+'" value="'+esc(melBands()[i])+'" placeholder="'+esc(MEL_DEF[i])+'"></div>').join('')+'</div>'
@@ -1297,7 +1255,6 @@ document.addEventListener('click',e=>{
     case 'recall':return confirmAllRec();
     case 'recedit':{const r=db.rec.find(x=>x.id===d.id);if(r)txForm(null,{itemId:r.itemId,amount:r.amount,date:recDate(r,ym),note:r.note||'',recId:r.id});return;}
     case 'recs':return recSheet();
-    case 'newyear':return yearSheet(+d.y||closeYear());
     case 'recform':return recForm(d.id);
     case 'recnew':return recForm();
     case 'cats':return catsSheet();
@@ -1327,7 +1284,7 @@ document.addEventListener('click',e=>{
   }
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sheetOpen())closeSheet();});
-const APP_VER='2026.14';
+const APP_VER='2026.15';
 startup();
 
 </script>

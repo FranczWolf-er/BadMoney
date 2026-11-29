@@ -42,7 +42,6 @@ Google Drive se nastavuje stejně jako v BadCars (NAVOD.md tam, krok 2b), jen s 
 - **Tabulka**: roční přehled položka × měsíc jako v Excelu, s ø/měsíc (jen ukončené měsíce). Klepnutím na buňku uvidíš jednotlivé platby.
 - **Dlužníček**: dluhy oběma směry (půjčil jsem / dlužím) se splátkami. Nepočítají se do příjmů ani výdajů.
 - ⚙ → **Kategorie a položky**: přejmenování, nové položky, pořadí, značky *zaměstnání* / *melouch* pro Melouchoměr a *denní jídlo* pro kartu Jídlo.
-- ⚙ → **Přechod do roku …** (od listopadu i jako karta v Přehledu): souhrn roku, úprava pravidelných plateb na příští rok (nová částka platí od ledna, ukončení k prosinci) a záloha do Excelu. Skupiny, položky a dluhy přecházejí samy.
 
 ## Jak funguje záloha
 - Hlavní jsou data v zařízení. Záloha po každé změně doplní soubor na OneDrive, nikdy ho nepřepíše starším stavem (záznam se pozná podle id, novější úprava vyhrává).
