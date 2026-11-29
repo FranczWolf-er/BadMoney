@@ -261,6 +261,9 @@ const ymLabel=ym=>{const a=ym.split('-').map(Number);return MONF[a[1]-1]+' '+a[0
 const num=s=>{const t=String(s==null?'':s).replace(/\s/g,'').replace(',','.');if(t==='')return null;const n=Number(t);return isNaN(n)?NaN:n;};
 const sum=a=>a.reduce((s,x)=>s+(x||0),0);
 const avgNZ=a=>{const b=a.filter(x=>Math.abs(x)>0.004);return b.length?sum(b)/b.length:0;};
+// Průměr na měsíc jako v Excelu (prázdné měsíce měly 0,1): součet ÷ počet měsíců roku do dneška, ne jen měsíců s platbou.
+function monthsElapsed(Y,a){const n=new Date(),cy=n.getFullYear();let m=+Y<cy?12:(+Y===cy?n.getMonth()+1:0);if(a)for(let i=11;i>=m;i--)if(Math.abs(a[i])>0.004){m=i+1;break;}return m;}
+const avgM=(Y,a)=>{const n=monthsElapsed(Y,a);return n>0?sum(a)/n:0;};
 
 /* Částka jako výraz: "1500+1000+80", "24,4*(26,43+41,16)" — jako v buňkách Excelu. */
 function calc(s){
@@ -901,10 +904,10 @@ function viewPrehled(){
   let h='<div class="mnav"><button type="button" class="iconbtn" data-act="py" data-d="-1" aria-label="Předchozí rok">‹</button><h1>'+(M<0?'Rok '+Y:esc(MONF[M])+' '+Y)+'</h1><button type="button" class="iconbtn" data-act="py" data-d="1" aria-label="Další rok">›</button></div>';
   h+='<div class="chips" style="margin:10px 0 4px"><button type="button" data-act="pm" data-m="-1" aria-pressed="'+(M<0)+'">Celý rok</button>'+MON.map((m,i)=>'<button type="button" data-act="pm" data-m="'+i+'" aria-pressed="'+(M===i)+'">'+m+'</button>').join('')+'</div>';
   if(yt.inc>S().pasak)h+='<div class="pasak" style="margin-top:10px">PAŠÁK! Tak to má bejt sakraaa! <span style="font-weight:500">('+money(yt.inc)+' za rok)</span></div>';
-  h+='<div class="grid" style="margin-top:10px"><div class="card"><div class="k">Příjmy</div><div class="v good">'+money(t.inc)+'</div>'+(M<0?'<div class="sub">ø měsíčně '+money(avgNZ(x.inc))+'</div>':'')+'</div>'
+  h+='<div class="grid" style="margin-top:10px"><div class="card"><div class="k">Příjmy</div><div class="v good">'+money(t.inc)+'</div>'+(M<0?'<div class="sub">ø měsíčně '+money(avgM(Y,x.inc))+'</div>':'')+'</div>'
     +'<div class="card"><div class="k">Výdaje</div><div class="v">'+money(t.exp)+'</div><div class="sub">variabilní '+money(t.var)+' · fixní '+money(t.fix)+'</div></div>'
     +'<div class="card"><div class="k">Dostupné prostředky</div><div class="v '+(t.avail<0?'badc':'good')+'">'+money(t.avail)+'</div>'+(M<0?'<div class="sub">míra úspor '+(t.inc>0?pct(t.avail/t.inc):'–')+'</div>':'')+'</div>'
-    +'<div class="card"><div class="k">Utraceno z příjmu</div><div class="v'+(t.avail<0?' badc':'')+'">'+esc(spentText(t))+'</div>'+(M<0?'<div class="sub">ø výdaje měsíčně '+money(avgNZ(x.exp))+'</div>':'')+'</div></div>';
+    +'<div class="card"><div class="k">Utraceno z příjmu</div><div class="v'+(t.avail<0?' badc':'')+'">'+esc(spentText(t))+'</div>'+(M<0?'<div class="sub">ø výdaje měsíčně '+money(avgM(Y,x.exp))+'</div>':'')+'</div></div>';
   // Melouchoměr
   h+='<h2>'+esc(melTitle())+'</h2><div class="card gauge">'+gaugeSvg(t.score)+'<div class="gname'+(t.score!=null&&t.score>=0.8?' hot':'')+'">'+esc(melouchName(t.score))+'</div><div class="sub">'+(t.score==null?'Zatím žádné příjmy ze zaměstnání ani melouchů.':'melouchy '+money(t.gig)+' z '+money(t.job+t.gig)+' · '+pct(t.score))+'</div></div>';
   // podle kategorií
@@ -935,7 +938,7 @@ function viewTabulka(){
   const head='<thead><tr><th>Položka</th>'+MON.map(m=>'<th>'+m+'</th>').join('')+'<th>Celkem</th><th>ø/měs.</th></tr></thead>';
   if(tKind==='sum'){
     const rows=[['Příjmy',x.inc],['Variabilní výdaje',x.var],['Fixní výdaje',x.fix],['Výdaje celkem',x.exp],['Dostupné prostředky',x.avail]];
-    h+='<div class="tt-wrap"><table class="tt">'+head+'<tbody>'+rows.map((r,i)=>'<tr'+(i===4?' class="tot"':'')+'><td>'+r[0]+'</td>'+r[1].map(v=>cell(v)).join('')+'<td class="sum">'+nf(Math.round(sum(r[1])))+'</td><td>'+nf(Math.round(avgNZ(r[1])))+'</td></tr>').join('')
+    h+='<div class="tt-wrap"><table class="tt">'+head+'<tbody>'+rows.map((r,i)=>'<tr'+(i===4?' class="tot"':'')+'><td>'+r[0]+'</td>'+r[1].map(v=>cell(v)).join('')+'<td class="sum">'+nf(Math.round(sum(r[1])))+'</td><td>'+nf(Math.round(avgM(Y,r[1])))+'</td></tr>').join('')
       +'<tr><td>Utraceno z příjmu</td>'+x.inc.map((v,m)=>'<td>'+(x.avail[m]<0?'┌( ಠ_ಠ)┘':(v>0?nf(x.exp[m]/v*100,0)+' %':'·'))+'</td>').join('')+'<td class="sum">'+(sum(x.inc)>0?nf(sum(x.exp)/sum(x.inc)*100,0)+' %':'–')+'</td><td></td></tr>'
       +'<tr><td>'+esc(melTitle())+'</td>'+x.gig.map((g,m)=>{const d=g+x.job[m];return '<td>'+(d>0?nf(g/d*100,0)+' %':'·')+'</td>';}).join('')+'<td class="sum">'+(sum(x.gig)+sum(x.job)>0?nf(sum(x.gig)/(sum(x.gig)+sum(x.job))*100,0)+' %':'–')+'</td><td></td></tr>'
       +'</tbody></table></div><p class="hint">Míra úspor za rok: '+(sum(x.inc)>0?pct(sum(x.avail)/sum(x.inc)):'–')+'. '+esc(melTitle())+' za rok: '+esc(melouchName(periodTot(Y,-1).score))+'.</p>';
@@ -945,13 +948,13 @@ function viewTabulka(){
   catsOf(tKind).forEach(c=>{
     const its=db.items.filter(i=>i.catId===c.id&&(!i.deleted||x.items.has(i.id))).sort((a,b)=>(a.order||0)-(b.order||0));
     const ca=x.cats.get(c.id)||Array(12).fill(0);
-    body+='<tr class="cat"><td class="ed" data-act="tcat" data-id="'+esc(c.id)+'" title="Přejmenovat skupinu">'+esc(c.name)+' <span class="pen">✎</span></td>'+ca.map(v=>'<td class="n">'+(Math.abs(v)>0.004?nf(Math.round(v)):'')+'</td>').join('')+'<td class="n">'+nf(Math.round(sum(ca)))+'</td><td class="n">'+nf(Math.round(avgNZ(ca)))+'</td></tr>';
-    its.forEach(i=>{const a=x.items.get(i.id)||Array(12).fill(0);body+='<tr><td class="ed" data-act="titem" data-id="'+esc(i.id)+'" title="Upravit nebo odebrat položku">'+esc(i.name)+'</td>'+a.map((v,m)=>cell(v,'data-cell="'+esc(i.id)+'|'+m+'"')).join('')+'<td class="sum">'+nf(Math.round(sum(a)))+'</td><td>'+nf(Math.round(avgNZ(a)))+'</td></tr>';});
+    body+='<tr class="cat"><td class="ed" data-act="tcat" data-id="'+esc(c.id)+'" title="Přejmenovat skupinu">'+esc(c.name)+' <span class="pen">✎</span></td>'+ca.map(v=>'<td class="n">'+(Math.abs(v)>0.004?nf(Math.round(v)):'')+'</td>').join('')+'<td class="n">'+nf(Math.round(sum(ca)))+'</td><td class="n">'+nf(Math.round(avgM(Y,ca)))+'</td></tr>';
+    its.forEach(i=>{const a=x.items.get(i.id)||Array(12).fill(0);body+='<tr><td class="ed" data-act="titem" data-id="'+esc(i.id)+'" title="Upravit nebo odebrat položku">'+esc(i.name)+'</td>'+a.map((v,m)=>cell(v,'data-cell="'+esc(i.id)+'|'+m+'"')).join('')+'<td class="sum">'+nf(Math.round(sum(a)))+'</td><td>'+nf(Math.round(avgM(Y,a)))+'</td></tr>';});
     body+='<tr class="add"><td class="ed" data-act="titemnew" data-cat="'+esc(c.id)+'">+ položka</td><td colspan="14"></td></tr>';
   });
   const tot=x[tKind];
-  body+='<tr class="tot"><td>'+esc(KIND_NAME[tKind])+' celkem</td>'+tot.map(v=>'<td>'+nf(Math.round(v))+'</td>').join('')+'<td class="sum">'+nf(Math.round(sum(tot)))+'</td><td>'+nf(Math.round(avgNZ(tot)))+'</td></tr>';
-  h+='<div class="tt-wrap"><table class="tt">'+head+'<tbody>'+body+'</tbody></table></div><div class="actions" style="margin-top:10px"><button type="button" class="btn sm" data-act="tcatnew" data-kind="'+tKind+'">+ Nová skupina</button></div><p class="hint">Klepni na název skupiny nebo položky: přejmenuješ ji, přidáš nebo odebereš. Klepni na buňku: uvidíš jednotlivé platby a můžeš přidat další. ø/měs. počítá jen měsíce s nenulovou částkou (jako v Excelu).</p>';
+  body+='<tr class="tot"><td>'+esc(KIND_NAME[tKind])+' celkem</td>'+tot.map(v=>'<td>'+nf(Math.round(v))+'</td>').join('')+'<td class="sum">'+nf(Math.round(sum(tot)))+'</td><td>'+nf(Math.round(avgM(Y,tot)))+'</td></tr>';
+  h+='<div class="tt-wrap"><table class="tt">'+head+'<tbody>'+body+'</tbody></table></div><div class="actions" style="margin-top:10px"><button type="button" class="btn sm" data-act="tcatnew" data-kind="'+tKind+'">+ Nová skupina</button></div><p class="hint">Klepni na název skupiny nebo položky: přejmenuješ ji, přidáš nebo odebereš. Klepni na buňku: uvidíš jednotlivé platby a můžeš přidat další. ø/měs. = součet ÷ počet měsíců roku do dneška'+(monthsElapsed(Y)?' ('+monthsElapsed(Y)+')':'')+', takže výdaj, který přijde až v půlce roku, se rozpočítá na všechny uplynulé měsíce (jako v Excelu s 0,1).</p>';
   return h;
 }
 function cellSheet(itemId,Y,M){
@@ -1014,10 +1017,10 @@ async function exportXlsx(errEl){
       const x=yearMatrix(Y),rows=[['Rozpočet BadMoney '+Y],[]];
       KINDS.slice().sort((a,b)=>(a==='inc'?-1:b==='inc'?1:0)).forEach(k=>{
         rows.push(['Kategorie',KIND_NAME[k].toUpperCase()].concat(MONF,['CELKEM','ø/měsíc']));
-        catsOf(k).forEach(c=>{db.items.filter(i=>i.catId===c.id&&(!i.deleted||x.items.has(i.id))).sort((a,b)=>(a.order||0)-(b.order||0)).forEach((i,n)=>{const a=x.items.get(i.id)||Array(12).fill(0);rows.push([n?'':c.name,i.name].concat(a.map(R),[R(sum(a)),R(avgNZ(a))]));});});
-        rows.push(['',KIND_NAME[k]+' celkem'].concat(x[k].map(R),[R(sum(x[k])),R(avgNZ(x[k]))]),[]);
+        catsOf(k).forEach(c=>{db.items.filter(i=>i.catId===c.id&&(!i.deleted||x.items.has(i.id))).sort((a,b)=>(a.order||0)-(b.order||0)).forEach((i,n)=>{const a=x.items.get(i.id)||Array(12).fill(0);rows.push([n?'':c.name,i.name].concat(a.map(R),[R(sum(a)),R(avgM(Y,a))]));});});
+        rows.push(['',KIND_NAME[k]+' celkem'].concat(x[k].map(R),[R(sum(x[k])),R(avgM(Y,x[k]))]),[]);
       });
-      rows.push(['','VÝDAJE CELKEM'].concat(x.exp.map(R),[R(sum(x.exp)),R(avgNZ(x.exp))]));
+      rows.push(['','VÝDAJE CELKEM'].concat(x.exp.map(R),[R(sum(x.exp)),R(avgM(Y,x.exp))]));
       rows.push(['','DOSTUPNÉ PROSTŘEDKY'].concat(x.avail.map(R),[R(sum(x.avail)),'']));
       X.utils.book_append_sheet(wb,X.utils.aoa_to_sheet(rows),String(Y));
     });
@@ -1208,7 +1211,7 @@ document.addEventListener('click',e=>{
   }
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sheetOpen())closeSheet();});
-const APP_VER='2026.4';
+const APP_VER='2026.5';
 startup();
 
 </script>
