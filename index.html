@@ -154,6 +154,13 @@ label{display:block;font-size:13px;color:var(--mute);margin:10px 0 4px}
 .odcfg summary{cursor:pointer;font-weight:600;padding:4px 0}
 .copyrow{display:flex;gap:8px;align-items:center}
 .copyrow input{flex:1;min-width:0;font-family:var(--f-mono,monospace);font-size:13px}
+
+svg.ch .grid{stroke:var(--line);stroke-dasharray:2 3}
+svg.ch text.ax{font-family:var(--f-num);font-size:8.5px}
+svg.ch line.avg{stroke-width:1.6;stroke-dasharray:6 4;fill:none}
+svg.ch line.avg.inc{stroke:var(--acc)}svg.ch line.avg.exp{stroke:var(--goal)}
+.legend i.avgk{display:inline-block;width:16px;height:0;border-top:2px dashed;margin-right:6px;vertical-align:3px;background:none}
+.legend i.ai{border-color:var(--acc)}.legend i.ae{border-color:var(--goal)}
 .grid.k3{grid-template-columns:repeat(3,minmax(0,1fr))}
 .grid.k3 .card{padding:10px}
 .grid.k3 .v{font-size:15px;white-space:nowrap;letter-spacing:-.04em}
@@ -675,16 +682,25 @@ function gaugeSvg(s){
   h+='<circle cx="100" cy="100" r="6"/>';
   return '<svg class="gg" viewBox="0 -8 200 118" role="img" aria-label="'+esc(melTitle())+' '+(s==null?'bez dat':pct(s))+'">'+h+'</svg>';
 }
-function monthBars(x){
-  const W=340,H=150,pl=4,pb=18,mx=Math.max(1,...x.inc,...x.exp),bw=(W-pl)/12;
-  let h='<line class="base" x1="0" y1="'+(H-pb)+'" x2="'+W+'" y2="'+(H-pb)+'"/>';
+/* Sloupce po měsících: osa Y s kulatými hodnotami (tis. Kč) a čárkované čáry průměru příjmů a výdajů (ø z ukončených měsíců). */
+function niceStep(mx,n){const r=mx/n,p=Math.pow(10,Math.floor(Math.log10(r))),f=r/p;return (f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*p;}
+const kTick=v=>v>=1e6?nf(v/1e6,v%1e6?1:0)+' mil.':v>=1000?nf(v/1000,0)+' tis.':nf(v,0);
+function monthBars(x,Y){
+  const W=340,H=170,pl=50,pr=4,pt=10,pb=18,ai=Y!=null?avgM(Y,x.inc):0,ae=Y!=null?avgM(Y,x.exp):0;
+  const raw=Math.max(1,...x.inc,...x.exp,ai,ae),st=niceStep(raw,4),mx=Math.ceil(raw/st)*st,bw=(W-pl-pr)/12,ch=H-pb-pt,yv=v=>(H-pb-v/mx*ch);
+  let h='';
+  for(let v=st;v<=mx+1e-6;v+=st)h+='<line class="grid" x1="'+pl+'" y1="'+yv(v).toFixed(1)+'" x2="'+(W-pr)+'" y2="'+yv(v).toFixed(1)+'"/><text class="ax" x="'+(pl-5)+'" y="'+(yv(v)+3.5).toFixed(1)+'" text-anchor="end">'+kTick(v)+'</text>';
+  h+='<text class="ax" x="'+(pl-5)+'" y="'+(H-pb+3.5)+'" text-anchor="end">0</text><line class="base" x1="'+pl+'" y1="'+(H-pb)+'" x2="'+(W-pr)+'" y2="'+(H-pb)+'"/>';
   for(let m=0;m<12;m++){
-    const x0=pl+m*bw,hi=x.inc[m]/mx*(H-pb-8),he=x.exp[m]/mx*(H-pb-8);
-    h+='<rect class="inc" x="'+(x0+3).toFixed(1)+'" y="'+(H-pb-hi).toFixed(1)+'" width="'+(bw/2-4).toFixed(1)+'" height="'+hi.toFixed(1)+'" rx="2"><title>'+MONF[m]+' příjmy: '+money(x.inc[m])+'</title></rect>';
-    h+='<rect class="exp" x="'+(x0+bw/2).toFixed(1)+'" y="'+(H-pb-he).toFixed(1)+'" width="'+(bw/2-4).toFixed(1)+'" height="'+he.toFixed(1)+'" rx="2"><title>'+MONF[m]+' výdaje: '+money(x.exp[m])+'</title></rect>';
+    const x0=pl+m*bw,hi=x.inc[m]/mx*ch,he=x.exp[m]/mx*ch;
+    h+='<rect class="inc" x="'+(x0+2).toFixed(1)+'" y="'+(H-pb-hi).toFixed(1)+'" width="'+(bw/2-3).toFixed(1)+'" height="'+hi.toFixed(1)+'" rx="2"><title>'+MONF[m]+' příjmy: '+money(x.inc[m])+'</title></rect>';
+    h+='<rect class="exp" x="'+(x0+bw/2).toFixed(1)+'" y="'+(H-pb-he).toFixed(1)+'" width="'+(bw/2-3).toFixed(1)+'" height="'+he.toFixed(1)+'" rx="2"><title>'+MONF[m]+' výdaje: '+money(x.exp[m])+'</title></rect>';
     h+='<text x="'+(x0+bw/2).toFixed(1)+'" y="'+(H-4)+'" text-anchor="middle">'+MON[m]+'</text>';
   }
-  return '<svg class="ch" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Příjmy a výdaje po měsících">'+h+'</svg><div class="legend"><span><i class="inc"></i>Příjmy</span><span><i class="exp"></i>Výdaje</span></div>';
+  if(ai>0)h+='<line class="avg inc" x1="'+pl+'" y1="'+yv(ai).toFixed(1)+'" x2="'+(W-pr)+'" y2="'+yv(ai).toFixed(1)+'"><title>Průměrný příjem: '+money(ai)+'</title></line>';
+  if(ae>0)h+='<line class="avg exp" x1="'+pl+'" y1="'+yv(ae).toFixed(1)+'" x2="'+(W-pr)+'" y2="'+yv(ae).toFixed(1)+'"><title>Průměrný výdaj: '+money(ae)+'</title></line>';
+  return '<svg class="ch" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Příjmy a výdaje po měsících">'+h+'</svg><div class="legend"><span><i class="inc"></i>Příjmy</span><span><i class="exp"></i>Výdaje</span>'
+    +(ai>0?'<span><i class="avgk ai"></i>ø příjem '+money(ai)+'</span>':'')+(ae>0?'<span><i class="avgk ae"></i>ø výdaj '+money(ae)+'</span>':'')+'</div>';
 }
 
 function mergeIn(body){ // vrací true, pokud se lokální data změnila
@@ -982,7 +998,7 @@ function viewPrehled(){
     h+='</div></div>';
   }
   h+='</div>';
-  if(M<0)h+='<h2>Po měsících</h2><div class="card">'+monthBars(x)+'</div>';
+  if(M<0)h+='<h2>Po měsících</h2><div class="card">'+monthBars(x,Y)+'</div>';
   return h;
 }
 
@@ -1311,7 +1327,7 @@ document.addEventListener('click',e=>{
   }
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sheetOpen())closeSheet();});
-const APP_VER='2026.13';
+const APP_VER='2026.14';
 startup();
 
 </script>
