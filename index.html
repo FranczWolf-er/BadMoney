@@ -149,6 +149,11 @@ label{display:block;font-size:13px;color:var(--mute);margin:10px 0 4px}
 .yr{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
 .yr .yn{margin-bottom:4px}
 .card.ny{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+
+.odcfg{margin-top:10px;border:1px solid var(--line);border-radius:12px;padding:8px 12px}
+.odcfg summary{cursor:pointer;font-weight:600;padding:4px 0}
+.copyrow{display:flex;gap:8px;align-items:center}
+.copyrow input{flex:1;min-width:0;font-family:var(--f-mono,monospace);font-size:13px}
 .grid.k3{grid-template-columns:repeat(3,minmax(0,1fr))}
 .grid.k3 .card{padding:10px}
 .grid.k3 .v{font-size:15px;white-space:nowrap;letter-spacing:-.04em}
@@ -685,7 +690,30 @@ function mergeIn(body){ // vrací true, pokud se lokální data změnila
   return ch;
 }
 /* ---------- záloha do cloudu: OneDrive (Graph, PKCE) a Google Drive (appDataFolder) — verze pro GitHub Pages ---------- */
-const CFG=Object.assign({clientId:'',tenant:'common',googleClientId:''},window.BADMONEY_CONFIG||{});
+const CFG_KEY='badmoney.cfg';
+/* Client ID jde zadat i přímo v ⚙ (uloží se v zařízení a má přednost před config.js) – stačí telefon, bez úprav kódu. */
+const CFG=Object.assign({clientId:'',tenant:'common',googleClientId:''},window.BADMONEY_CONFIG||{},(()=>{try{const o=JSON.parse(localStorage.getItem('badmoney.cfg')||'{}');const r={};if(o.clientId)r.clientId=o.clientId;if(o.googleClientId)r.googleClientId=o.googleClientId;return r;}catch(e){return {};}})());
+const GUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+function odCfgPanel(){
+  if(curProv()==='claude'||cloudSignedIn())return '';
+  const own=(()=>{try{return JSON.parse(lsGet(CFG_KEY)||'{}').clientId||'';}catch(e){return '';}})();
+  return '<details class="odcfg"'+(CFG.clientId?'':' open')+'><summary>Nastavení OneDrive (Microsoft Entra)</summary>'
+    +'<p class="sub">1) V Entra zaregistruj aplikaci typu <b>Single-page application</b> s touto adresou pro přesměrování (Redirect URI):</p>'
+    +'<div class="copyrow"><input id="od_redir" readonly value="'+esc(REDIRECT)+'"><button type="button" class="btn sm" data-act="od-copy">Kopírovat</button></div>'
+    +'<p class="sub">2) Oprávnění Microsoft Graph (delegovaná): <b>Files.ReadWrite.AppFolder</b> a <b>offline_access</b>.</p>'
+    +'<label for="od_cid">3) Application (client) ID</label><div class="copyrow"><input id="od_cid" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" value="'+esc(own||CFG.clientId)+'"><button type="button" class="btn sm" data-act="od-save">Uložit</button></div>'
+    +'<p class="sub">Uloží se jen v tomto zařízení. Pak klepni na Připojit OneDrive.</p></details>';
+}
+function odCfgSave(){
+  const v=($('#od_cid')||{}).value.trim(),er=$('#err');
+  if(v&&!GUID.test(v)){if(er){er.style.color='';er.textContent='Client ID má tvar xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx (zkopíruj ho z Entra, Overview).';}return;}
+  let o={};try{o=JSON.parse(lsGet(CFG_KEY)||'{}');}catch(e){}
+  if(v)o.clientId=v;else delete o.clientId;lsSet(CFG_KEY,JSON.stringify(o));
+  CFG.clientId=v||((window.BADMONEY_CONFIG||{}).clientId||'');
+  toast(v?'Client ID uloženo':'Client ID smazáno');settingsSheet();
+}
+function odCopy(){const i=$('#od_redir');if(!i)return;const done=()=>toast('Adresa zkopírována');
+  try{navigator.clipboard.writeText(i.value).then(done,()=>{i.select();});}catch(e){i.select();}}
 const REDIRECT=location.origin+location.pathname.replace(/index\.html$/,'');
 const BFILE='badmoney-backup.json';
 const CUR_KEY='badmoney.cloud',PEND_KEY='badmoney.auth.pending',LAST_KEY='badmoney.lastBackup',FILE_KEY='badmoney.lastFileBackup',WAS_KEY='badmoney.cloud.was';
@@ -830,14 +858,14 @@ async function fileBackup(){
 }
 function cloudPanel(){
   const L=provList(),p=curProv(),on=cloudSignedIn();
-  if(!L.length)return '<p class="sub">V souboru config.js není nastavené žádné úložiště (OneDrive ani Google Drive).</p>';
+  if(!L.length)return '<p class="sub">OneDrive zatím není nastavený. Doplň Client ID níže, nebo zálohuj do souboru.</p>';
   if(p==='claude')return '<div class="kv"><span>Ukládání</span><b>Claude (artefakt)</b></div><p class="sub">Data se po každé změně ukládají k tomuto artefaktu, uvidíš je na všech zařízeních, kde ho otevřeš.</p><div class="actions"><button type="button" class="btn sm" data-act="backup">Uložit teď</button><button type="button" class="btn sm" data-act="restore">Načíst z Claude</button></div>';
   if(on)return '<div class="kv"><span>Připojeno</span><b>'+PROV[p].name+'</b></div><div class="actions"><button type="button" class="btn sm" data-act="backup">Zálohovat teď</button><button type="button" class="btn sm" data-act="restore">Obnovit ze zálohy</button><button type="button" class="btn sm" data-act="cloud-logout">Odpojit</button></div>';
   return '<div class="actions">'+L.map(k=>'<button type="button" class="btn" data-act="cloud-login" data-p="'+k+'">Připojit '+PROV[k].name+'</button>').join('')+'</div>';
 }
 function backupPanel(){
   const d=lastFile();
-  return '<h2>Záloha a přenos dat</h2>'+cloudPanel()+'<p class="sub" id="syncinfo">'+esc(infoText(syncSt))+'</p>'
+  return '<h2>Záloha a přenos dat</h2>'+cloudPanel()+odCfgPanel()+'<p class="sub" id="syncinfo">'+esc(infoText(syncSt))+'</p>'
    +'<div class="actions" style="margin-top:8px"><button type="button" class="btn sm" data-act="file-backup">Uložit zálohu do souboru</button><button type="button" class="btn sm" id="s_jimp">Obnovit ze souboru</button></div>'
    +'<p class="sub">'+(d?'Poslední ruční záloha: '+new Date(+d).toLocaleString('cs-CZ')+'.':'Ruční zálohu jsi v tomto zařízení zatím neuložil.')+' Záznamů: '+live('tx').length+', dluhů: '+live('debts').length+'.</p>';
 }
@@ -1260,6 +1288,8 @@ document.addEventListener('click',e=>{
     case 'delpay':{const p=db.pays.find(x=>x.id===d.id);if(!p)return;if(!t.dataset.arm){t.dataset.arm='1';t.textContent='Smazat?';return;}remove('pays',p);return debtSheet(p.debtId);}
     case 'reload':return location.reload();
     case 'cloud-login':return cloudLogin(d.p);
+    case 'od-save':return odCfgSave();
+    case 'od-copy':return odCopy();
     case 'cloud-logout':{let y=true;try{y=confirm('Odpojit '+pname()+'? Data v zařízení i záloha v cloudu zůstanou.');}catch(e){}if(y){cloudLogout();if(sheetOpen()){closeSheet();settingsSheet();}}return;}
     case 'backup':return backupNow();
     case 'restore':return restoreNow();
@@ -1267,7 +1297,7 @@ document.addEventListener('click',e=>{
   }
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sheetOpen())closeSheet();});
-const APP_VER='2026.9';
+const APP_VER='2026.10';
 startup();
 
 </script>

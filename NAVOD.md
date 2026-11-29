@@ -10,14 +10,22 @@ Settings → Pages → Source: *Deploy from a branch*, větev `main`, složka `/
 Za minutu bude web na `https://franczwolf-er.github.io/BadMoney/` (velikost písmen podle názvu repozitáře, včetně lomítka na konci).
 
 ## 2. Registrace aplikace v Microsoft Entra (jednorázově, pro zálohu na OneDrive)
-1. Otevři https://entra.microsoft.com a přihlas se účtem Microsoft.
-2. Identity → Applications → **App registrations** → **New registration**.
-3. Name: `BadMoney`.
-   Supported account types: **Accounts in any organizational directory and personal Microsoft accounts**.
-   Redirect URI: platforma **Single-page application (SPA)**, hodnota přesně `https://franczwolf-er.github.io/BadMoney/` → **Register**.
-4. Zkopíruj **Application (client) ID** a vlož ho do `config.js` do `clientId: ''` (commit).
-5. API permissions → Add a permission → Microsoft Graph → **Delegated permissions** →
-   zaškrtni `Files.ReadWrite.AppFolder` a `offline_access` → Add.
+Jde to celé z telefonu (Safari), jen je portál místy úzký. Pomůže otočit telefon na šířku.
+1. Otevři https://entra.microsoft.com a přihlas se svým účtem Microsoft (tím, kde máš OneDrive).
+   Kdyby portál hlásil, že účet nemá adresář, použij https://portal.azure.com → vyhledej **App registrations**.
+2. ☰ menu → **Applications** → **App registrations** → **+ New registration**.
+3. Vyplň:
+   - Name: `BadMoney`
+   - Supported account types: **Accounts in any organizational directory … and personal Microsoft accounts**
+   - Redirect URI: vyber **Single-page application (SPA)** a vlož přesně `https://franczwolf-er.github.io/BadMoney/` (i s lomítkem na konci; adresu zkopíruješ v aplikaci v ⚙ → Nastavení OneDrive)
+   - **Register**
+4. Na stránce **Overview** zkopíruj **Application (client) ID**.
+5. **API permissions** → **+ Add a permission** → **Microsoft Graph** → **Delegated permissions** → zaškrtni `Files.ReadWrite.AppFolder` a `offline_access` → **Add permissions**. (`User.Read` tam může zůstat.)
+6. V BadMoney: ⚙ → **Nastavení OneDrive** → vlož Client ID → **Uložit** → **Připojit OneDrive** → přihlas se a potvrď oprávnění.
+   Client ID se uloží jen v daném zařízení. Na iPhonu ho zadej v aplikaci spuštěné z plochy (má vlastní úložiště, oddělené od Safari).
+   Pro všechna zařízení najednou ho lze místo toho napsat do `config.js` do `clientId: ''` (commit).
+
+Záloha pak leží na OneDrive v `Aplikace/BadMoney/badmoney-backup.json`.
 
 Google Drive se nastavuje stejně jako v BadCars (NAVOD.md tam, krok 2b), jen s názvem `BadMoney` a adresou výše. Client ID patří do `googleClientId`.
 
