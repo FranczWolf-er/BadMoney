@@ -25,7 +25,7 @@
   --ok:#15803d;--okbg:#dcfce7;--warn:#a16207;--warnbg:#fef3c7;--bad:#b91c1c;--badbg:#fee2e2;
   --vio:#6d28d9;--viobg:#ede9fe;--blu:#1d4ed8;--blubg:#dbeafe;--gry:#4b5563;--grybg:#e5e7eb;
   --p0:#15803d;--p1:#2563eb;--p2:#d97706;--p3:#9333ea;--p4:#dc2626;--p5:#0891b2;--p6:#65a30d;--p7:#db2777;--p8:#475569;--p9:#ca8a04;--p10:#7c3aed;--p11:#0d9488;
-  --g0:#9ca3af;--g1:#2563eb;--g2:#15803d;--g3:#9333ea;
+  --g0:#9ca3af;--g1:#2563eb;--g2:#15803d;--g3:#dc2626;
   --f-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   --f-num:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,monospace;
 }
@@ -35,14 +35,14 @@
   --ok:#86efac;--okbg:#123222;--warn:#fcd34d;--warnbg:#3a2d0b;--bad:#fca5a5;--badbg:#441717;
   --vio:#c4b5fd;--viobg:#2e2152;--blu:#93c5fd;--blubg:#16294d;--gry:#cbd5e1;--grybg:#2a3446;
   --p0:#4ade80;--p1:#60a5fa;--p2:#fbbf24;--p3:#c084fc;--p4:#f87171;--p5:#22d3ee;--p6:#a3e635;--p7:#f472b6;--p8:#94a3b8;--p9:#facc15;--p10:#a78bfa;--p11:#2dd4bf;
-  --g0:#6b7280;--g1:#60a5fa;--g2:#4ade80;--g3:#c084fc;color-scheme:dark}}
+  --g0:#6b7280;--g1:#60a5fa;--g2:#4ade80;--g3:#f87171;color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#0b1511;--card:#13201a;--ink:#e5efe9;--mute:#97ab9f;--line:#24362c;
   --acc:#4ade80;--acc-ink:#062512;--acc-soft:#173a26;--goal:#fb923c;--fix:#fdba74;
   --ok:#86efac;--okbg:#123222;--warn:#fcd34d;--warnbg:#3a2d0b;--bad:#fca5a5;--badbg:#441717;
   --vio:#c4b5fd;--viobg:#2e2152;--blu:#93c5fd;--blubg:#16294d;--gry:#cbd5e1;--grybg:#2a3446;
   --p0:#4ade80;--p1:#60a5fa;--p2:#fbbf24;--p3:#c084fc;--p4:#f87171;--p5:#22d3ee;--p6:#a3e635;--p7:#f472b6;--p8:#94a3b8;--p9:#facc15;--p10:#a78bfa;--p11:#2dd4bf;
-  --g0:#6b7280;--g1:#60a5fa;--g2:#4ade80;--g3:#c084fc;color-scheme:dark}
+  --g0:#6b7280;--g1:#60a5fa;--g2:#4ade80;--g3:#f87171;color-scheme:dark}
 *{box-sizing:border-box}
 html,body{background:var(--bg);color:var(--ink);font:15px/1.45 var(--f-body);-webkit-text-size-adjust:100%}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--card)}
@@ -182,6 +182,7 @@ svg.gg .nd{stroke:var(--ink);stroke-width:4;stroke-linecap:round}
 svg.gg circle{fill:var(--ink)}
 svg.gg text{fill:var(--mute);font-size:9px;font-family:var(--f-body)}
 .gname{font-size:20px;font-weight:700;letter-spacing:.02em;margin-top:2px}
+.gname.hot{color:var(--g3)}
 .pasak{background:linear-gradient(90deg,var(--okbg),var(--acc-soft));color:var(--ok);border-radius:12px;padding:12px;font-weight:700;font-size:16px;text-align:center;margin-bottom:10px}
 .tt-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:var(--card)}
 table.tt{border-collapse:separate;border-spacing:0;font-size:13px;min-width:100%}
@@ -279,7 +280,7 @@ const KEY='badmoney.v1';
 const KINDS=['var','fix','inc'];
 const KIND_NAME={inc:'Příjmy',var:'Variabilní výdaje',fix:'Fixní výdaje'};
 const KIND_ONE={inc:'Příjem',var:'Výdaj',fix:'Fixní výdaj'};
-const TAGS=[['','—'],['job','Zaměstnání (Melouchoměr)'],['gig','Meloucha (Melouchoměr)']];
+const TAGS=()=>[['','—'],['job','Zaměstnání ('+melTitle()+')'],['gig','Meloucha ('+melTitle()+')']];
 // Výchozí kategorie podle Excelu BadMoney (dají se upravit v ⚙ → Kategorie a položky).
 const DEFAULT_CATS=[
  ['inc','Zaměstnání',[['Mott MacDonald','job']]],
@@ -298,7 +299,9 @@ const DEFAULT_CATS=[
  ['fix','Finance',[['Investice & spoření'],['Daně a další blbosti']]],
  ['fix','Ostatní',[['Badcell, Spotify, AI'],['Mobil']]]
 ];
-const MELOUCH=[[0.2,'MOŤŤÁK'],[0.5,'OPTIMUS PRIME'],[0.8,'ROCKEFELLER'],[1.01,'DELIRIUM DEMENT']];
+const MEL_LIM=[0.2,0.5,0.8,1.01],MEL_DEF=['MOŤŤÁK','OPTIMUS PRIME','ROCKEFELLER','DELIRIUM DEMENT'];
+const melBands=()=>{const b=(db.settings||{}).melBands||[];return MEL_DEF.map((d,i)=>(b[i]&&String(b[i]).trim())||d);};
+const melTitle=()=>((db.settings||{}).melName||'').trim()||'Melouchoměr';
 const slug=s=>String(s).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'x';
 const catIdFor=(kind,name)=>'c-'+kind+'-'+slug(name);
 const itemIdFor=(kind,cat,name)=>'i-'+kind+'-'+slug(cat)+'-'+slug(name);
@@ -370,7 +373,7 @@ function periodTot(Y,M){
   r.score=(r.job+r.gig)>0?r.gig/(r.job+r.gig):null;
   return r;
 }
-function melouchName(s){if(s==null)return '–';for(const b of MELOUCH)if(s<b[0])return b[1];return MELOUCH[MELOUCH.length-1][1];}
+function melouchName(s){if(s==null)return '–';const n=melBands();for(let i=0;i<4;i++)if(s<MEL_LIM[i])return n[i];return n[3];}
 function spentText(t){return t.avail<0?'┌( ಠ_ಠ)┘':(t.inc>0?pct(t.exp/t.inc):'–');}
 const yearsWithData=()=>{const s=new Set(live('tx').map(t=>+t.date.slice(0,4)));s.add(new Date().getFullYear());return Array.from(s).sort();};
 
@@ -598,9 +601,9 @@ function itemForm(id,catId){
   openSheet(ex?'Upravit položku':'Nová položka',
     '<label for="i_name">Název</label><input id="i_name" value="'+esc(ex?ex.name:'')+'">'
     +'<label for="i_cat">Kategorie</label><select id="i_cat">'+KINDS.map(k=>'<optgroup label="'+KIND_NAME[k]+'">'+catsOf(k).map(c=>'<option value="'+esc(c.id)+'"'+(c.id===c0?' selected':'')+'>'+esc(c.name)+'</option>').join('')+'</optgroup>').join('')+'</select>'
-    +'<label for="i_tag">Melouchoměr</label><select id="i_tag">'+TAGS.map(t=>'<option value="'+t[0]+'"'+(((ex&&ex.tag)||'')===t[0]?' selected':'')+'>'+t[1]+'</option>').join('')+'</select>'
+    +'<label for="i_tag">'+esc(melTitle())+'</label><select id="i_tag">'+TAGS().map(t=>'<option value="'+t[0]+'"'+(((ex&&ex.tag)||'')===t[0]?' selected':'')+'>'+t[1]+'</option>').join('')+'</select>'
     +'<label class="chk"><input id="i_daily" type="checkbox"'+(ex&&ex.daily?' checked':'')+'> Jídlo: počítat do denního průměru v Záznamu</label>'
-    +'<p class="hint">Melouchoměr = melouchy ÷ (zaměstnání + melouchy), jen u příjmů.'+(n?' Položka má '+n+' záznamů.':'')+'</p>',{
+    +'<p class="hint">'+esc(melTitle())+' = melouchy ÷ (zaměstnání + melouchy), jen u příjmů.'+(n?' Položka má '+n+' záznamů.':'')+'</p>',{
     onSave(){const nm=val('i_name').trim();if(!nm)return 'Zadej název.';
       const rec=ex||{id:uid(),order:itemsOf(val('i_cat')).length};
       if(ex&&ex.catId!==val('i_cat'))rec.order=itemsOf(val('i_cat')).length;
@@ -625,7 +628,7 @@ function gaugeSvg(s){
   [0.2,0.5,0.8].forEach(f=>{const a=Math.PI*(1-f);h+='<text x="'+(100+100*Math.cos(a)).toFixed(1)+'" y="'+(104-100*Math.sin(a)).toFixed(1)+'" text-anchor="middle">'+(f*100)+' %</text>';});
   if(s!=null){const a=Math.PI*(1-Math.min(1,Math.max(0,s)));h+='<line class="nd" x1="100" y1="100" x2="'+(100+66*Math.cos(a)).toFixed(2)+'" y2="'+(100-66*Math.sin(a)).toFixed(2)+'"/>';}
   h+='<circle cx="100" cy="100" r="6"/>';
-  return '<svg class="gg" viewBox="0 -8 200 118" role="img" aria-label="Melouchoměr '+(s==null?'bez dat':pct(s))+'">'+h+'</svg>';
+  return '<svg class="gg" viewBox="0 -8 200 118" role="img" aria-label="'+esc(melTitle())+' '+(s==null?'bez dat':pct(s))+'">'+h+'</svg>';
 }
 function monthBars(x){
   const W=340,H=150,pl=4,pb=18,mx=Math.max(1,...x.inc,...x.exp),bw=(W-pl)/12;
@@ -893,7 +896,7 @@ function viewPrehled(){
     +'<div class="card"><div class="k">Dostupné prostředky</div><div class="v '+(t.avail<0?'badc':'good')+'">'+money(t.avail)+'</div>'+(M<0?'<div class="sub">míra úspor '+(t.inc>0?pct(t.avail/t.inc):'–')+'</div>':'')+'</div>'
     +'<div class="card"><div class="k">Utraceno z příjmu</div><div class="v'+(t.avail<0?' badc':'')+'">'+esc(spentText(t))+'</div>'+(M<0?'<div class="sub">ø výdaje měsíčně '+money(avgNZ(x.exp))+'</div>':'')+'</div></div>';
   // Melouchoměr
-  h+='<h2>Melouchoměr</h2><div class="card gauge">'+gaugeSvg(t.score)+'<div class="gname">'+esc(melouchName(t.score))+'</div><div class="sub">'+(t.score==null?'Zatím žádné příjmy ze zaměstnání ani melouchů.':'melouchy '+money(t.gig)+' z '+money(t.job+t.gig)+' · '+pct(t.score))+'</div></div>';
+  h+='<h2>'+esc(melTitle())+'</h2><div class="card gauge">'+gaugeSvg(t.score)+'<div class="gname'+(t.score!=null&&t.score>=0.8?' hot':'')+'">'+esc(melouchName(t.score))+'</div><div class="sub">'+(t.score==null?'Zatím žádné příjmy ze zaměstnání ani melouchů.':'melouchy '+money(t.gig)+' z '+money(t.job+t.gig)+' · '+pct(t.score))+'</div></div>';
   // podle kategorií
   const mat=x.cats,pick=a=>M<0?sum(a):a[M];
   const cats=catsOf(pKind).map((c,i)=>({c:c,v:mat.has(c.id)?pick(mat.get(c.id)):0,col:PAL(i)})).filter(o=>Math.abs(o.v)>0.004).sort((a,b)=>b.v-a.v);
@@ -924,8 +927,8 @@ function viewTabulka(){
     const rows=[['Příjmy',x.inc],['Variabilní výdaje',x.var],['Fixní výdaje',x.fix],['Výdaje celkem',x.exp],['Dostupné prostředky',x.avail]];
     h+='<div class="tt-wrap"><table class="tt">'+head+'<tbody>'+rows.map((r,i)=>'<tr'+(i===4?' class="tot"':'')+'><td>'+r[0]+'</td>'+r[1].map(v=>cell(v)).join('')+'<td class="sum">'+nf(Math.round(sum(r[1])))+'</td><td>'+nf(Math.round(avgNZ(r[1])))+'</td></tr>').join('')
       +'<tr><td>Utraceno z příjmu</td>'+x.inc.map((v,m)=>'<td>'+(x.avail[m]<0?'┌( ಠ_ಠ)┘':(v>0?nf(x.exp[m]/v*100,0)+' %':'·'))+'</td>').join('')+'<td class="sum">'+(sum(x.inc)>0?nf(sum(x.exp)/sum(x.inc)*100,0)+' %':'–')+'</td><td></td></tr>'
-      +'<tr><td>Melouchoměr</td>'+x.gig.map((g,m)=>{const d=g+x.job[m];return '<td>'+(d>0?nf(g/d*100,0)+' %':'·')+'</td>';}).join('')+'<td class="sum">'+(sum(x.gig)+sum(x.job)>0?nf(sum(x.gig)/(sum(x.gig)+sum(x.job))*100,0)+' %':'–')+'</td><td></td></tr>'
-      +'</tbody></table></div><p class="hint">Míra úspor za rok: '+(sum(x.inc)>0?pct(sum(x.avail)/sum(x.inc)):'–')+'. Melouchoměr za rok: '+esc(melouchName(periodTot(Y,-1).score))+'.</p>';
+      +'<tr><td>'+esc(melTitle())+'</td>'+x.gig.map((g,m)=>{const d=g+x.job[m];return '<td>'+(d>0?nf(g/d*100,0)+' %':'·')+'</td>';}).join('')+'<td class="sum">'+(sum(x.gig)+sum(x.job)>0?nf(sum(x.gig)/(sum(x.gig)+sum(x.job))*100,0)+' %':'–')+'</td><td></td></tr>'
+      +'</tbody></table></div><p class="hint">Míra úspor za rok: '+(sum(x.inc)>0?pct(sum(x.avail)/sum(x.inc)):'–')+'. '+esc(melTitle())+' za rok: '+esc(melouchName(periodTot(Y,-1).score))+'.</p>';
     return h;
   }
   let body='';
@@ -966,7 +969,9 @@ function settingsSheet(){
   openSheet('Nastavení',
     '<div class="actions"><button type="button" class="btn" data-act="cats">Kategorie a položky</button><button type="button" class="btn" data-act="recs">Pravidelné platby ('+live('rec').length+')</button></div>'
     +'<label for="s_pasak">Hláška PAŠÁK při ročních příjmech nad (Kč)</label><input id="s_pasak" inputmode="numeric" value="'+esc(s.pasak)+'">'
-    +'<p class="hint">Melouchoměr: MOŤŤÁK do 20 %, OPTIMUS PRIME do 50 %, ROCKEFELLER do 80 %, výš DELIRIUM DEMENT. Které příjmy jsou zaměstnání a které melouchy, nastavíš u položek.</p>'
+    +'<h2>Melouchoměr</h2><label for="s_mname">Název grafu</label><input id="s_mname" value="'+esc(melTitle())+'">'
+    +'<div class="two">'+['do 20 %','20–50 %','50–80 %','nad 80 %'].map((l,i)=>'<div><label for="s_mb'+i+'">Hodnocení '+l+'</label><input id="s_mb'+i+'" value="'+esc(melBands()[i])+'" placeholder="'+esc(MEL_DEF[i])+'"></div>').join('')+'</div>'
+    +'<p class="hint">Prázdné pole vrátí původní název. Které příjmy jsou zaměstnání a které melouchy, nastavíš u položek v Kategoriích.</p>'
     +'<h2>Data</h2><div class="actions"><button type="button" class="btn" id="s_imp">Import z Excelu</button><button type="button" class="btn" id="s_exp">Export do Excelu</button></div>'
     +backupPanel()+'<p class="sub">Verze '+APP_VER+'</p>',{
     after(){
@@ -976,7 +981,7 @@ function settingsSheet(){
       $('#s_jimp').onclick=()=>{closeSheet();jsonImportSheet();};
     },
     focus:false,
-    onSave(){const p=num(val('s_pasak'));if(!(p>=0))return 'Zadej částku pro PAŠÁKA.';save('settings',Object.assign({},db.settings,{pasak:p}));}
+    onSave(){const p=num(val('s_pasak'));if(!(p>=0))return 'Zadej částku pro PAŠÁKA.';save('settings',Object.assign({},db.settings,{pasak:p,melName:val('s_mname').trim()==='Melouchoměr'?'':val('s_mname').trim(),melBands:[0,1,2,3].map(i=>{const v=val('s_mb'+i).trim();return v===MEL_DEF[i]?'':v;})}));}
   });
 }
 async function saveFile(name,data,errEl){
@@ -1188,7 +1193,7 @@ document.addEventListener('click',e=>{
   }
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sheetOpen())closeSheet();});
-const APP_VER='2026.2';
+const APP_VER='2026.3';
 startup();
 
 </script>
