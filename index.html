@@ -132,7 +132,7 @@ label{display:block;font-size:13px;color:var(--mute);margin:10px 0 4px}
 #sheet{position:fixed;inset:0;z-index:20}
 #sheet[hidden]{display:none!important}
 .scrim{position:absolute;inset:0;background:rgba(6,10,20,.5)}
-.panel{position:absolute;left:0;right:0;bottom:0;max-height:94%;display:flex;flex-direction:column;background:var(--card);border-radius:18px 18px 0 0;max-width:680px;margin:0 auto}
+.panel{position:absolute;left:0;right:0;bottom:0;max-height:94%;transition:top .15s;display:flex;flex-direction:column;background:var(--card);border-radius:18px 18px 0 0;max-width:680px;margin:0 auto}
 .ph{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:14px 16px 4px}
 .ph h3{margin:0;font-size:18px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .x{border:0;background:none;color:var(--mute);font-size:20px;padding:4px 8px;cursor:pointer}
@@ -142,6 +142,9 @@ label{display:block;font-size:13px;color:var(--mute);margin:10px 0 4px}
 .toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--card);padding:8px 14px;border-radius:10px;font-size:14px;z-index:40;pointer-events:none;transition:opacity .3s}
 .ttl{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px}
 .ttl h1{font-size:22px;margin:0;letter-spacing:-.01em}
+
+#sheet.kbd .panel{top:0;bottom:auto;max-height:100%;border-radius:0 0 18px 18px;padding-top:env(safe-area-inset-top)}
+#sheet.kbd .pb{overflow:auto}
 .grid.k3{grid-template-columns:repeat(3,minmax(0,1fr))}
 .grid.k3 .card{padding:10px}
 .grid.k3 .v{font-size:15px;white-space:nowrap;letter-spacing:-.04em}
@@ -411,7 +414,16 @@ let pendingRender=false;
 function softRender(){if(sheetOpen())pendingRender=true;else render();}
 
 /* ---------- vysouvací panel ---------- */
-function closeSheet(){const s=$('#sheet');s.hidden=true;s.innerHTML='';render();}
+/* Klávesnice na mobilu: drž formulář ve viditelné části nad klávesnicí */
+const COARSE=window.matchMedia&&matchMedia('(pointer:coarse)').matches;
+function kbFit(){const s=document.getElementById('sheet');if(!s||s.hidden)return;const vv=window.visualViewport;
+  const ae=document.activeElement,typing=!!(ae&&s.contains(ae)&&/^(INPUT|TEXTAREA)$/.test(ae.tagName)&&!/^(checkbox|radio|file|button|submit)$/.test(ae.type||''));
+  if(vv&&(window.innerHeight-vv.height>80||vv.offsetTop>0)){s.style.top=vv.offsetTop+'px';s.style.height=vv.height+'px';s.style.bottom='auto';}else{s.style.top=s.style.height=s.style.bottom='';}
+  s.classList.toggle('kbd',COARSE&&typing);}
+document.addEventListener('focusin',()=>setTimeout(kbFit,0));
+document.addEventListener('focusout',()=>setTimeout(kbFit,120));
+if(window.visualViewport){visualViewport.addEventListener('resize',kbFit);visualViewport.addEventListener('scroll',kbFit);}
+function closeSheet(){const s=$('#sheet');s.hidden=true;s.innerHTML='';s.classList.remove('kbd');s.style.top=s.style.height=s.style.bottom='';render();}
 function openSheet(title,body,o){
   o=o||{};const s=$('#sheet');
   s.innerHTML='<div class="scrim" data-act="close"></div><form class="panel" id="sf" novalidate role="dialog" aria-label="'+esc(title)+'"><div class="ph"><h3>'+esc(title)+'</h3><button type="button" class="x" data-act="close" aria-label="Zavřít">✕</button></div><div class="pb">'+body+'</div><p class="err" id="err" role="alert"></p><div class="pf">'+(o.onDelete?'<button type="button" class="btn danger" id="del">Smazat</button>':'')+(o.extra||'')+'<button class="btn primary" type="submit">'+(o.saveLabel||'Uložit')+'</button></div></form>';
@@ -1211,7 +1223,7 @@ document.addEventListener('click',e=>{
   }
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sheetOpen())closeSheet();});
-const APP_VER='2026.6';
+const APP_VER='2026.7';
 startup();
 
 </script>
