@@ -387,7 +387,7 @@ function makeDemo(){
     const c=catsOf(kind).find(x=>slug(x.name)===slug(cat))||catsOf(kind)[0];const f=c?itemsOf(c.id)[0]:null;return f?f.id:null;};
   const T0=Date.now(),cur=curYM(),td=today(),first=ymAdd(cur,-11),out={tx:[],rec:[],debts:[],pays:[]};
   const tx=(date,kind,cat,name,amount,note,recId)=>{const id=it(kind,cat,name);if(!id||date>td)return;const o={id:uid(),demo:true,date:date,amount:amount,itemId:id,note:note||'',updatedAt:T0};if(recId)o.recId=recId;out.tx.push(o);};
-  const REC=[['inc','Zaměstnání','Mott MacDonald',64300,12,'Výplata'],['inc','Nemovitosti','Byt Kvapilova',16500,5,'Nájem od nájemníka'],
+  const REC=[['inc','Zaměstnání','Mott MacDonald',50000,12,'Výplata'],['inc','Nemovitosti','Byt Kvapilova',16500,5,'Nájem od nájemníka'],
     ['fix','Nemovitosti','Petřínská (nájem)',19800,1,'Nájem + zálohy na energie'],['fix','Nemovitosti','Kvapilova',14230,15,'Splátka hypotéky'],
     ['fix','Vozový park','Škoda SuperB',1290,20,'Povinné ručení + havarijní'],['fix','Vozový park','Dodge Durango',2150,20,'Havarijní pojištění'],
     ['fix','Finance','Investice & spoření',5000,13,'Pravidelná investice (DIP)'],['fix','Ostatní','Badcell, Spotify, AI',789,3,'Spotify + AI předplatné'],['fix','Ostatní','Mobil',449,18,'Mobilní tarif']];
@@ -1384,7 +1384,7 @@ document.addEventListener('click',e=>{
   }
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sheetOpen())closeSheet();});
-const APP_VER='2026.16';
+const APP_VER='2026.17';
 startup();
 
 </script>
