@@ -36,6 +36,10 @@ Google Drive se nastavuje stejně jako v BadCars (NAVOD.md tam, krok 2b), jen s 
 3. ⚙ → **Import z Excelu** → vyber `BadMoney.xlsx`. Načtou se měsíční částky všech položek (každý měsíc a položka jako jeden záznam k 1. dni, součty ze vzorců `=1500+1000` se rozdělí na jednotlivé platby), denní log jídla s přesnými dny a Dlužníček. Buňky s 0 nebo 0,1 se přeskočí. Opakovaný import nic nezdvojí.
 4. ⚙ → **Pravidelné platby**: přidej nájem, splátky, předplatné, mobil, výplatu.
 
+## Ukázková data
+Chceš si aplikaci nejdřív prohlédnout? Na prázdném Záznamu klepni na **Vyzkoušet s ukázkovými daty** (nebo ⚙ → **Ukázková data** → Vyplnit). Načte se rok vzorového rozpočtu domácnosti: výplata a melouchy, nájmy a hypotéka, jídlo, tankování a servis aut, pravidelné platby (aktuální měsíc čeká na potvrzení) a tři dluhy v Dlužníčku.
+Ukázková data zůstávají jen v zařízení: nezálohují se do cloudu ani do souboru a nejsou v exportu do Excelu. Dokud jsou načtená, svítí nahoře žlutý pruh s tlačítkem **Smazat ukázku**. Smazání odstraní jen ukázku, tvoje vlastní záznamy zůstanou.
+
 ## Ovládání
 - **Záznam**: tlačítka − Výdaj / − Fixní / + Příjem. Částku jde zadat i jako výraz (`1500+80`, `24,4*(26,43+41,16)`), tlačítko **+** přičte další částku. Pravidelné platby daného měsíce čekají nahoře: ✓ zapíše, ✕ tento měsíc přeskočí, klepnutím na název upravíš částku před zapsáním. Karta **Jídlo** nahrazuje denní log z Excelu: součet za měsíc a průměr na den.
 - **Přehled**: měsíc nebo celý rok. Příjmy, výdaje, dostupné prostředky, % utraceno (nad 100 % červeně), PAŠÁK nad 1,5 mil. ročně, Melouchoměr a koláče podle kategorií (klepnutím na kategorii uvidíš položky).
