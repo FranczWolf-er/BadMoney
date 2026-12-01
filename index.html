@@ -331,6 +331,7 @@ const catIdFor=(kind,name)=>'c-'+kind+'-'+slug(name);
 const itemIdFor=(kind,cat,name)=>'i-'+kind+'-'+slug(cat)+'-'+slug(name);
 const DATA_KEYS=['cats','items','tx','rec','debts','pays'];
 const emptyDb=()=>({v:1,cats:[],items:[],tx:[],rec:[],debts:[],pays:[],settings:{pasak:1500000,updatedAt:0}});
+let noDemo=false; // při exportu do Excelu se ukázková data skryjí
 let db=emptyDb();
 try{const s=localStorage.getItem(KEY);if(s){const x=JSON.parse(s);db=Object.assign(emptyDb(),x);DATA_KEYS.forEach(k=>{if(!Array.isArray(db[k]))db[k]=[];});}}catch(e){}
 function seedDefaults(){
@@ -345,7 +346,7 @@ function seedDefaults(){
 seedDefaults();
 function persistLocal(){try{localStorage.setItem(KEY,JSON.stringify(db));}catch(e){}}
 const S=()=>Object.assign({pasak:1500000},db.settings||{});
-const live=k=>db[k].filter(x=>!x.deleted);
+const live=k=>db[k].filter(x=>!x.deleted&&!(noDemo&&x.demo));
 const touch=r=>{r.updatedAt=Date.now();return r;};
 let IDX=null;
 function idx(){
@@ -369,6 +370,99 @@ function save(k,rec){
   IDX=null;persistLocal();schedulePush();
 }
 function remove(k,rec){rec.deleted=true;save(k,rec);}
+
+/* ---------- ukázková data ----------
+   Záznamy s příznakem demo:true žijí jen v tomto zařízení: nejdou do zálohy (cloud, soubor) ani do exportu
+   a smažou se jedním klepnutím. Kategorie se nemění, použijí se existující položky. */
+const DEMO_KEYS=['tx','rec','debts','pays'];
+const hasDemo=()=>DEMO_KEYS.some(k=>db[k].some(x=>x.demo&&!x.deleted));
+const isDemoRec=id=>!!(id&&(db.rec.find(r=>r.id===id)||{}).demo);
+const isDemoDebt=id=>!!(id&&(db.debts.find(d=>d.id===id)||{}).demo);
+function makeDemo(){
+  if(hasDemo())return;
+  let s=20261201;const rnd=()=>{s=(s+0x6D2B79F5)|0;let t=Math.imul(s^(s>>>15),1|s);t=(t+Math.imul(t^(t>>>7),61|t))^t;return ((t^(t>>>14))>>>0)/4294967296;};
+  const R=(a,b,st)=>{st=st||1;return Math.round((a+rnd()*(b-a))/st)*st;},pick=a=>a[Math.floor(rnd()*a.length)],ch=p=>rnd()<p;
+  // položka podle výchozí struktury; když ji uživatel smazal nebo přejmenoval, vezme se první položka stejné kategorie / druhu
+  const it=(kind,cat,name)=>{const i=itemOf(itemIdFor(kind,cat,name));if(i&&!i.deleted)return i.id;
+    const c=catsOf(kind).find(x=>slug(x.name)===slug(cat))||catsOf(kind)[0];const f=c?itemsOf(c.id)[0]:null;return f?f.id:null;};
+  const T0=Date.now(),cur=curYM(),td=today(),first=ymAdd(cur,-11),out={tx:[],rec:[],debts:[],pays:[]};
+  const tx=(date,kind,cat,name,amount,note,recId)=>{const id=it(kind,cat,name);if(!id||date>td)return;const o={id:uid(),demo:true,date:date,amount:amount,itemId:id,note:note||'',updatedAt:T0};if(recId)o.recId=recId;out.tx.push(o);};
+  const REC=[['inc','Zaměstnání','Mott MacDonald',64300,12,'Výplata'],['inc','Nemovitosti','Byt Kvapilova',16500,5,'Nájem od nájemníka'],
+    ['fix','Nemovitosti','Petřínská (nájem)',19800,1,'Nájem + zálohy na energie'],['fix','Nemovitosti','Kvapilova',14230,15,'Splátka hypotéky'],
+    ['fix','Vozový park','Škoda SuperB',1290,20,'Povinné ručení + havarijní'],['fix','Vozový park','Dodge Durango',2150,20,'Havarijní pojištění'],
+    ['fix','Finance','Investice & spoření',5000,13,'Pravidelná investice (DIP)'],['fix','Ostatní','Badcell, Spotify, AI',789,3,'Spotify + AI předplatné'],['fix','Ostatní','Mobil',449,18,'Mobilní tarif']];
+  REC.forEach(r=>{const id=it(r[0],r[1],r[2]);if(id)out.rec.push({id:uid(),demo:true,itemId:id,amount:r[3],day:r[4],start:first,end:'',note:r[5],active:true,skip:[],updatedAt:T0});});
+  for(let m=first;m<=cur;m=ymAdd(m,1)){
+    const n=+m.slice(5,7),D=d=>m+'-'+pad(Math.min(d,dim(m)));
+    // pravidelné platby: minulé měsíce zapsané, aktuální čeká na potvrzení
+    if(m<cur)out.rec.forEach(r=>{out.tx.push({id:uid(),demo:true,date:recDate(r,m),amount:r.amount,itemId:r.itemId,note:r.note,recId:r.id,updatedAt:T0});});
+    // jídlo
+    for(let d=1;d<=dim(m);d++){const dt=D(d),w=pd(dt).getDay();
+      if(w>0&&w<6&&ch(.8))tx(dt,'var','Jídlo & potraviny','Obědy (MM)',R(139,189),'');
+      if(ch(w===6?.75:.22))tx(dt,'var','Jídlo & potraviny','Nákupy domů',R(w===6?900:250,w===6?2600:1200),pick(['Lidl','Albert','Kaufland','Billa','Penny','Rohlik.cz','Tesco','Pekárna']));
+      if((w===5||w===6)&&ch(.35))tx(dt,'var','Jídlo & potraviny','Restaurace',R(420,1850,10),pick(['Pizzerie','Vietnamské bistro','Pivo s kluky','Sushi','Burger','Hospoda U Kocoura','Indická restaurace']));
+    }
+    // auta a motorky
+    tx(D(R(3,12)),'var','Vozový park','Škoda SuperB',R(1450,2100),'Tankování');
+    tx(D(R(16,27)),'var','Vozový park','Škoda SuperB',R(1350,2050),'Tankování');
+    tx(D(R(5,25)),'var','Vozový park','Dodge Durango',R(2300,3400),'Tankování');
+    if(ch(.4))tx(D(R(5,25)),'var','Vozový park','Nissan Patrol',R(1800,2900),'Tankování');
+    if(n>=4&&n<=9&&ch(.6))tx(D(R(5,25)),'var','Vozový park','KTM Adventure',R(700,1100),'Tankování');
+    if(n===3)tx(D(2),'var','Vozový park','Škoda SuperB',2440,'Dálniční známka');
+    if(n===4)tx(D(18),'var','Vozový park','KTM Adventure',7890,'Nové pneumatiky');
+    if(n===6)tx(D(9),'var','Vozový park','Škoda SuperB',6850,'Servis + výměna oleje');
+    if(n===9)tx(D(22),'var','Vozový park','Nissan Patrol',4380,'Brzdové destičky + práce');
+    if(n===4||n===11)tx(D(n===4?6:3),'var','Vozový park','Škoda SuperB',900,'Přezutí pneumatik');
+    if(n===5)tx(D(14),'var','Vozový park','Vlek Agados',1250,'STK + emise');
+    // nemovitosti
+    if(ch(.35))tx(D(R(2,27)),'var','Nemovitosti','Petřínská',R(300,2400,10),pick(['IKEA','Hornbach','Žárovky a drobnosti','Úklidové prostředky']));
+    if(n===2)tx(D(11),'var','Nemovitosti','Kvapilova',3200,'Oprava baterie v koupelně');
+    if(n===10)tx(D(19),'var','Nemovitosti','Kvapilova',1840,'Revize kotle');
+    if(n>=4&&n<=10&&ch(.5))tx(D(R(5,25)),'var','Nemovitosti','U Podjezdu',R(600,3800,10),pick(['Zahrada','Barva na plot','Dřevo','Sekačka – servis']));
+    // osobní, koníčky, ostatní
+    tx(D(R(2,14)),'var','Personal','Drogerie, stříhání, léky, vitamíny',R(320,950),pick(['dm drogerie','Rossmann','Lékárna']));
+    if(ch(.7))tx(D(R(15,28)),'var','Personal','Drogerie, stříhání, léky, vitamíny',350,'Holič');
+    if(ch(.4))tx(D(R(3,27)),'var','Personal','Oblečení',R(890,3600,10),pick(['Bunda','Boty','Trička','Džíny','Sportovní oblečení']));
+    if(ch(.2))tx(D(R(3,27)),'var','Personal','Mobil, PC, hračky',R(490,4990,10),pick(['Sluchátka','Powerbanka','Hra','Klávesnice']));
+    if(ch(.6))tx(D(R(3,20)),'var','Personal','Malina, Curry',R(400,1600,10),pick(['Granule','Veterina','Hračky pro psa']));
+    tx(D(R(1,5)),'var','Koníčky','Sport',890,'Permanentka do posilovny');
+    if(ch(.55))tx(D(R(6,27)),'var','Koníčky','Zbraně',R(900,2400,10),'Střelnice + náboje');
+    if(ch(.3))tx(D(R(6,27)),'var','Koníčky','Sport',R(450,2900,10),pick(['Lezení','Squash','Lyžák','Kolo – servis']));
+    if(ch(.5))tx(D(R(3,27)),'var','Ostatní','Blbosti mimo kategorie',R(90,650,10),'');
+    if(ch(.35))tx(D(R(3,27)),'var','Ostatní','Dárky, pozvání',R(500,2000,10),pick(['Narozeniny','Svatba – dar','Dárek pro mámu']));
+    if(n===1)tx(D(8),'var','Ostatní','MHD, transport',3650,'Lítačka na rok');
+    if(ch(.25))tx(D(R(3,27)),'var','Akce','Kultura, eventy (OffArena)',R(590,1890,10),pick(['Koncert','Divadlo','Kino','OffArena']));
+    if(n===7){tx(D(12),'var','Akce','Dovolená, výlety',24800,'Chorvatsko – apartmán');tx(D(13),'var','Akce','Dovolená, výlety',6200,'Dálnice a palivo do Chorvatska');}
+    if(n===10)tx(D(24),'var','Akce','Dovolená, výlety',4900,'Víkend v Krkonoších');
+    if(n===12){tx(D(10),'var','Ostatní','Dárky, pozvání',8600,'Vánoční dárky');tx(D(18),'var','Ostatní','Dárky, pozvání',3400,'Vánoční dárky');}
+    if(n===5)tx(D(28),'fix','Finance','Daně a další blbosti',1840,'Daň z nemovitostí');
+    // příjmy navíc: melouchy, prodej, dary
+    if(n===6)tx(D(12),'inc','Zaměstnání','Mott MacDonald',18000,'Roční odměna');
+    if(ch(.75))tx(D(R(5,26)),'inc','Melouchy','Milda',R(8000,18000,500),'Projekt – výkresy');
+    if(n%3===0)tx(D(R(5,26)),'inc','Melouchy','Lipoš',R(5000,9000,500),'Konzultace');
+    if(n===4)tx(D(20),'inc','Melouchy','Chrtek',32000,'Statický posudek');
+    if(ch(.25))tx(D(R(5,26)),'inc','Melouchy','MiVo',R(3000,6000,500),'Drobná zakázka');
+    if(ch(.2))tx(D(R(5,26)),'inc','Ostatní','Prodej věcí',R(800,4500,100),pick(['Bazoš – kolo','Bazoš – stará elektronika','Vinted']));
+    if(n===12)tx(D(1),'inc','Ostatní','Dar, dluh, apod.',5000,'Dárek od babičky');
+  }
+  // Dlužníček: rozpracovaný, splacený a dluh opačným směrem
+  const debt=(dir,person,title,amount,mAgo,pays,note)=>{const d={id:uid(),demo:true,dir:dir,person:person,title:title,amount:amount,date:ymAdd(cur,-mAgo)+'-10',note:note||'',updatedAt:T0};out.debts.push(d);
+    pays.forEach((a,i)=>{const dt=ymAdd(cur,-mAgo+i+1)+'-15';if(dt<=td)out.pays.push({id:uid(),demo:true,debtId:d.id,date:dt,amount:a,note:'',updatedAt:T0});});};
+  debt('lent','Zátko','Nissan Patrol',55000,8,[5000,5000,5000,5000,5000,5000,5000],'Splácí 5 000 Kč měsíčně');
+  debt('lent','Honza','Na dovolenou',8000,6,[4000,4000]);
+  debt('owe','Táta','Kauce na byt',40000,5,[5000,5000,5000,5000]);
+  DEMO_KEYS.forEach(k=>db[k].push(...out[k]));
+  IDX=null;persistLocal();ym=cur;pY=+cur.slice(0,4);pM=-1;tY=pY;
+}
+function removeDemo(){
+  DEMO_KEYS.forEach(k=>{db[k]=db[k].filter(x=>!x.demo);});
+  IDX=null;persistLocal();
+}
+function demoPanel(){
+  return '<h2>Ukázková data</h2>'+(hasDemo()
+    ?'<p class="sub">Právě prohlížíš ukázková data. Nezálohují se ani neexportují. Tvoje vlastní záznamy smazání nezasáhne.</p><div class="actions"><button type="button" class="btn danger" data-act="demo-del">Smazat ukázková data</button></div>'
+    :'<p class="sub">Vyplní rok vzorového rozpočtu domácnosti: výplatu, melouchy, nájmy, jídlo, auta, pravidelné platby i dluhy, ať vidíš, co aplikace umí. Tvoje data zůstanou beze změny a ukázku smažeš jedním klepnutím.</p><div class="actions"><button type="button" class="btn" data-act="demo-add">Vyplnit ukázková data</button></div>');
+}
 
 /* ---------- výpočty ---------- */
 // Matice roku: položka × měsíc, součty druhů (příjmy / variabilní / fixní) a Melouchoměr (zaměstnání / melouchy).
@@ -505,7 +599,7 @@ function txForm(id,p){
       if(!/^\d{4}-\d{2}-\d{2}$/.test(d))return 'Zadej datum.';
       const rec=ex||{id:uid()};
       Object.assign(rec,{date:d,amount:a,itemId:itemId,note:val('t_note').trim()});
-      if(!ex&&src.recId)rec.recId=src.recId;
+      if(!ex&&src.recId){rec.recId=src.recId;if(isDemoRec(src.recId))rec.demo=true;}
       const raw=val('t_amt').trim();if(/[+\-*/(]/.test(raw.replace(/^-/,'')))rec.expr=raw;else delete rec.expr;
       save('tx',rec);ym=d.slice(0,7);
     },
@@ -515,9 +609,9 @@ function txForm(id,p){
 }
 function confirmRec(id){
   const r=db.rec.find(x=>x.id===id);if(!r)return;
-  save('tx',{id:uid(),date:recDate(r,ym),amount:r.amount,itemId:r.itemId,note:r.note||'',recId:r.id});toast('Zapsáno: '+itemLabel(r.itemId));render();
+  save('tx',Object.assign({id:uid(),date:recDate(r,ym),amount:r.amount,itemId:r.itemId,note:r.note||'',recId:r.id},r.demo?{demo:true}:{}));toast('Zapsáno: '+itemLabel(r.itemId));render();
 }
-function confirmAllRec(){const L=pendingRec(ym);L.forEach(r=>{db.tx.push(touch({id:uid(),date:recDate(r,ym),amount:r.amount,itemId:r.itemId,note:r.note||'',recId:r.id}));});IDX=null;persistLocal();schedulePush();toast('Zapsáno '+L.length+' pravidelných plateb');render();}
+function confirmAllRec(){const L=pendingRec(ym);L.forEach(r=>{db.tx.push(touch(Object.assign({id:uid(),date:recDate(r,ym),amount:r.amount,itemId:r.itemId,note:r.note||'',recId:r.id},r.demo?{demo:true}:{})));});IDX=null;persistLocal();schedulePush();toast('Zapsáno '+L.length+' pravidelných plateb');render();}
 function skipRec(id){const r=db.rec.find(x=>x.id===id);if(!r)return;r.skip=(r.skip||[]).concat([ym]);save('rec',r);toast('Tento měsíc přeskočeno');render();}
 
 function recForm(id){
@@ -587,7 +681,7 @@ function debtSheet(id){
 function addPay(debtId){
   const a=calc(val('p_amt')),d=val('p_date');const er=$('#err');
   if(!(a>0)){er.textContent='Zadej částku splátky.';return;}if(!/^\d{4}-\d{2}-\d{2}$/.test(d)){er.textContent='Zadej datum.';return;}
-  save('pays',{id:uid(),debtId:debtId,date:d,amount:a,note:val('p_note').trim()});debtSheet(debtId);toast('Splátka přidána');
+  save('pays',Object.assign({id:uid(),debtId:debtId,date:d,amount:a,note:val('p_note').trim()},isDemoDebt(debtId)?{demo:true}:{}));debtSheet(debtId);toast('Splátka přidána');
 }
 
 /* kategorie a položky */
@@ -842,8 +936,8 @@ const SYNC_TXT={
 function infoText(st){const p=curProv();return (provList().length?(st==='ok'&&p?'Záloha: '+PROV[p].name+' ('+PROV[p].where+'). ':'')+(SYNC_TXT[st]||''):SYNC_TXT.off)+(st==='ok'&&lastBackup()?' Poslední záloha: '+new Date(+lastBackup()).toLocaleString('cs-CZ')+'.':'')+(odMsg?' '+odMsg:'');}
 function setSync(st){syncSt=st;const e=$('#sync');if(e){e.textContent=({local:'⚠ jen v zařízení',ok:'☁ '+pname(),busy:'⟳ zálohuji…',err:'⚠ záloha selhala'})[st]||'';e.className='sync '+st;}const i=$('#syncinfo');if(i)i.textContent=infoText(st);}
 const byIdS=(a,b)=>a.id<b.id?-1:a.id>b.id?1:0;
-function localExport(){const o={app:'badmoney',v:1};DATA_KEYS.forEach(k=>{o[k]=(db[k]||[]).slice().sort(byIdS);});o.settings=db.settings||null;return o;}
-const hasData=()=>['tx','rec','debts'].some(k=>(db[k]||[]).some(x=>!x.deleted));
+function localExport(){const o={app:'badmoney',v:1};DATA_KEYS.forEach(k=>{o[k]=(db[k]||[]).filter(x=>!x.demo).sort(byIdS);});o.settings=db.settings||null;return o;}
+const hasData=()=>['tx','rec','debts'].some(k=>(db[k]||[]).some(x=>!x.deleted&&!x.demo));
 async function pushOnce(){
   const P=PROV[curProv()],rem=await P.read();
   if(rem.data&&mergeIn(rem.data)){persistLocal();softRender();}
@@ -891,13 +985,14 @@ function backupPanel(){
   const d=lastFile();
   return '<h2>Záloha a přenos dat</h2>'+cloudPanel()+odCfgPanel()+'<p class="sub" id="syncinfo">'+esc(infoText(syncSt))+'</p>'
    +'<div class="actions" style="margin-top:8px"><button type="button" class="btn sm" data-act="file-backup">Uložit zálohu do souboru</button><button type="button" class="btn sm" id="s_jimp">Obnovit ze souboru</button></div>'
-   +'<p class="sub">'+(d?'Poslední ruční záloha: '+new Date(+d).toLocaleString('cs-CZ')+'.':'Ruční zálohu jsi v tomto zařízení zatím neuložil.')+' Záznamů: '+live('tx').length+', dluhů: '+live('debts').length+'.</p>';
+   +'<p class="sub">'+(d?'Poslední ruční záloha: '+new Date(+d).toLocaleString('cs-CZ')+'.':'Ruční zálohu jsi v tomto zařízení zatím neuložil.')+' Záznamů: '+live('tx').filter(x=>!x.demo).length+', dluhů: '+live('debts').filter(x=>!x.demo).length+'.</p>';
 }
 function topBanners(){
   let s='';
   if(updReady)s+='<div class="banner" style="margin-bottom:10px">Je k dispozici nová verze aplikace. <button type="button" class="btn sm" data-act="reload">Načíst</button></div>';
   if(loginNeeded)s+='<div class="banner" style="margin-bottom:10px">Přihlášení k '+esc(pname())+' vypršelo, změny se zatím nezálohují. <button type="button" class="btn sm" data-act="cloud-login" data-p="'+esc(lsGet(WAS_KEY)||'onedrive')+'">Přihlásit</button></div>';
   if(offer)s+='<div class="banner" style="margin-bottom:10px">V záloze na '+esc(pname())+' jsou data ('+offer+' záznamů). <button type="button" class="btn sm" data-act="restore">Obnovit</button></div>';
+  if(hasDemo())s+='<div class="banner" style="margin-bottom:10px">Prohlížíš ukázková data. Do zálohy ani exportu se nedostanou. <button type="button" class="btn sm" data-act="demo-del">Smazat ukázku</button></div>';
   if(odMsg&&syncSt==='err')s+='<div class="banner bad" style="margin-bottom:10px">'+esc(infoText('err'))+'</div>';
   return s;
 }
@@ -936,6 +1031,7 @@ function viewZaznam(){
   const c=curYM(),Y=+ym.slice(0,4),M=+ym.slice(5,7)-1,t=periodTot(Y,M);
   let h='<div class="mnav"><button type="button" class="iconbtn" data-act="ym" data-d="-1" aria-label="Předchozí měsíc">‹</button><h1>'+esc(ymLabel(ym))+'</h1><button type="button" class="iconbtn" data-act="ym" data-d="1" aria-label="Další měsíc">›</button></div>';
   if(ym!==c)h+='<p style="text-align:center;margin:4px 0 0"><button type="button" class="btn sm" data-act="ymnow">Zpět na '+esc(ymLabel(c).toLowerCase())+'</button></p>';
+  if(!hasData()&&!hasDemo())h+='<div class="card" style="margin-top:10px"><b>Nový v BadMoney?</b><p class="sub" style="margin:4px 0 8px">Načti rok ukázkového rozpočtu a projdi si Přehled, Melouchoměr, Tabulku i Dlužníček. Ukázku pak smažeš jedním klepnutím, tvoje data zůstanou.</p><button type="button" class="btn" data-act="demo-add">Vyzkoušet s ukázkovými daty</button></div>';
   h+='<div class="quick"><button type="button" class="btn primary" data-act="new" data-k="var">− Výdaj</button><button type="button" class="btn" data-act="new" data-k="fix">− Fixní</button><button type="button" class="btn" data-act="new" data-k="inc">+ Příjem</button></div>';
   h+='<div class="grid k3" style="margin-top:10px"><div class="card"><div class="k">Příjmy</div><div class="v">'+money(t.inc)+'</div></div><div class="card"><div class="k">Výdaje</div><div class="v">'+money(t.exp)+'</div><div class="sub">fixní '+money(t.fix)+'</div></div><div class="card"><div class="k">Zbývá</div><div class="v '+(t.avail<0?'badc':'good')+'">'+money(t.avail)+'</div><div class="sub">utraceno <span'+(t.avail<0?' class="badc"':'')+'>'+esc(spentText(t))+'</span></div></div></div>';
   const P=pendingRec(ym);
@@ -1055,7 +1151,7 @@ function settingsSheet(){
     +'<div class="two">'+['do 20 %','20–50 %','50–80 %','nad 80 %'].map((l,i)=>'<div><label for="s_mb'+i+'">Hodnocení '+l+'</label><input id="s_mb'+i+'" value="'+esc(melBands()[i])+'" placeholder="'+esc(MEL_DEF[i])+'"></div>').join('')+'</div>'
     +'<p class="hint">Prázdné pole vrátí původní název. Které příjmy jsou zaměstnání a které melouchy, nastavíš u položek v Kategoriích.</p>'
     +'<h2>Data</h2><div class="actions"><button type="button" class="btn" id="s_imp">Import z Excelu</button><button type="button" class="btn" id="s_exp">Export do Excelu</button></div>'
-    +backupPanel()+'<p class="sub">Verze '+APP_VER+'</p>',{
+    +backupPanel()+demoPanel()+'<p class="sub">Verze '+APP_VER+'</p>',{
     after(){
       setSync(syncSt);
       $('#s_imp').onclick=()=>{closeSheet();importSheet();};
@@ -1081,6 +1177,7 @@ async function exportXlsx(errEl){
   try{
     if(errEl){errEl.style.color='';errEl.textContent='Připravuji soubor…';}
     const X=await loadXlsx(),wb=X.utils.book_new(),R=v=>Math.round(v*100)/100;
+    noDemo=true;IDX=null;try{
     yearsWithData().slice().reverse().forEach(Y=>{
       const x=yearMatrix(Y),rows=[['Rozpočet BadMoney '+Y],[]];
       KINDS.slice().sort((a,b)=>(a==='inc'?-1:b==='inc'?1:0)).forEach(k=>{
@@ -1097,6 +1194,7 @@ async function exportXlsx(errEl){
     const D=[['Kdo','Za co','Směr','Datum','Částka','Splaceno','Zbývá','Stav']];
     live('debts').forEach(d=>{const i=debtInfo(d);D.push([d.person,d.title||'',d.dir==='owe'?'dlužím':'dluží mi',d.date,d.amount,i.paid,Math.max(0,i.rest),i.done?'SPLACENO':'V PROCESU']);debtPays(d.id).forEach(p=>D.push(['','  splátka','',p.date,'',p.amount,'',p.note||'']));});
     X.utils.book_append_sheet(wb,X.utils.aoa_to_sheet(D),'Dlužníček');
+    }finally{noDemo=false;IDX=null;}
     const out=X.write(wb,{type:'array',bookType:'xlsx'});
     await saveFile('BadMoney-'+today()+'.xlsx',new Uint8Array(out),errEl);
   }catch(e){if(errEl){errEl.style.color='';errEl.textContent=e.message||'Export selhal.';}}
@@ -1273,6 +1371,8 @@ document.addEventListener('click',e=>{
     case 'debtedit':return debtForm(d.id);
     case 'addpay':return addPay(d.id);
     case 'delpay':{const p=db.pays.find(x=>x.id===d.id);if(!p)return;if(!t.dataset.arm){t.dataset.arm='1';t.textContent='Smazat?';return;}remove('pays',p);return debtSheet(p.debtId);}
+    case 'demo-add':{makeDemo();if(sheetOpen())closeSheet();tab='zaznam';try{history.replaceState(null,'','#zaznam');}catch(e){}render();window.scrollTo(0,0);return toast('Ukázková data načtena');}
+    case 'demo-del':{let y=true;try{y=confirm('Smazat ukázková data? Tvoje vlastní záznamy zůstanou.');}catch(e){}if(!y)return;removeDemo();if(sheetOpen()){closeSheet();settingsSheet();}else render();return toast('Ukázková data smazána');}
     case 'reload':return location.reload();
     case 'cloud-login':return cloudLogin(d.p);
     case 'od-save':return odCfgSave();
@@ -1284,7 +1384,7 @@ document.addEventListener('click',e=>{
   }
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sheetOpen())closeSheet();});
-const APP_VER='2026.15';
+const APP_VER='2026.16';
 startup();
 
 </script>
